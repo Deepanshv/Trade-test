@@ -1,5 +1,5 @@
 """Usage: python trader.py evening | morning | backtest   (add --wait on a scheduler)"""
-import os, re, sys, time as clock, smtplib, urllib.parse, urllib.request
+import os, re, sys, tempfile, time as clock, smtplib, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, time, timedelta
 from email.message import EmailMessage
@@ -25,17 +25,27 @@ def now():
 
 def download(interval, period):
     import yfinance as yf
+    try:  # a per-run tz cache avoids the "database is locked" sqlite clash on CI
+        yf.set_tz_cache_location(os.path.join(tempfile.gettempdir(), "yf-tz-cache"))
+    except Exception:
+        pass
     tickers = [s + ".NS" for s in config.UNIVERSE] + [config.INDEX]
-    raw = yf.download(tickers, interval=interval, period=period, group_by="ticker",
-                      auto_adjust=True, progress=False, threads=True)
     out = {}
-    for t in tickers:
-        if t in raw.columns.get_level_values(0):
+    for attempt in range(3):  # threads=False + retry: slower but dodges cache locks and flaky fetches
+        raw = yf.download(tickers, interval=interval, period=period, group_by="ticker",
+                          auto_adjust=True, progress=False, threads=False)
+        levels = raw.columns.get_level_values(0) if hasattr(raw, "columns") else []
+        for t in tickers:
+            if t.removesuffix(".NS") in out or t not in levels:
+                continue
             df = raw[t].dropna()
             if len(df):
                 if df.index.tz is not None:
                     df.index = df.index.tz_convert(IST)
                 out[t.removesuffix(".NS")] = df
+        if config.INDEX in out and len(out) >= len(tickers) * 0.6:
+            break
+        clock.sleep(3)
     return out
 
 
@@ -103,7 +113,9 @@ def order_time(sent):
 
 def rank(daily, before, rejected=None):
     """All trending stocks with trustworthy data, using only days before `before`."""
-    idx = daily[config.INDEX]
+    idx = daily.get(config.INDEX)
+    if idx is None:
+        raise RuntimeError("Market index (^NSEI) data was unavailable after retries; re-run shortly.")
     idx = idx[idx.index.date < before].Close.dropna()
     last_session = idx.index[-1].date()
     found = []
