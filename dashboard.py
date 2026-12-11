@@ -1,8 +1,9 @@
 """Builds the web dashboard (index.html) AND the structured HTML email body.
 
 No external libraries, no JS, no network -- just string building.
-Palette is strictly black / white / green / red. The web page uses glassmorphism;
-the email uses an inline-styled, table-based layout so it renders in Gmail/Outlook.
+Palette is strictly black / white / green / red. The web page is a fluid, responsive
+fintech layout (sticky bar, hairline surfaces, tabular numerics); the email uses an
+inline-styled, table-based layout so it renders in Gmail/Outlook.
 """
 import html
 from pathlib import Path
@@ -10,65 +11,66 @@ from pathlib import Path
 SITE_DIR = Path(__file__).with_name("site")
 
 GREEN = "#16c784"
-RED = "#f6465c"
+RED = "#ea3943"
 
 # ---------------------------------------------------------------- web dashboard
 
 _CSS = """
-:root{--green:#16c784;--red:#f6465c;--fg:#f4f4f5;--muted:#9a9a9f;
---glass:rgba(255,255,255,.045);--line:rgba(255,255,255,.10)}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#000;color:var(--fg);
-font:16px/1.55 ui-sans-serif,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
--webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;z-index:-1;
-background:
- radial-gradient(60vw 60vw at 12% -12%,rgba(22,199,132,.12),transparent 58%),
- radial-gradient(60vw 60vw at 102% 112%,rgba(246,70,92,.12),transparent 58%),
- radial-gradient(40vw 40vw at 90% -10%,rgba(255,255,255,.05),transparent 60%),#000}
-.wrap{max-width:940px;margin:0 auto;padding:20px 16px 48px}
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;
-backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%);
-box-shadow:0 10px 40px rgba(0,0,0,.45)}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;
-padding:16px 20px;margin-bottom:22px}
-h1{font-size:19px;font-weight:650;margin:0;letter-spacing:.2px}
-.badge{font-size:11px;font-weight:700;padding:4px 11px;border-radius:30px;
-background:#fff;color:#000;text-transform:uppercase;letter-spacing:1px}
-.when{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.muted{color:var(--muted)}
-h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;
-color:var(--muted);margin:30px 2px 14px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:16px}
-.card{padding:16px 17px;position:relative;overflow:hidden}
-.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+:root{--bg:#0a0a0b;--surface:#141418;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);
+--fg:#ededef;--muted:#8a8a93;--faint:#5c5c66;--green:#16c784;--red:#ea3943;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-size:clamp(14px,1.4vw,16px);line-height:1.5;
+font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:0 clamp(12px,3vw,28px) clamp(40px,8vw,64px)}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;
+padding:clamp(12px,2.4vw,16px) 0;margin-bottom:clamp(16px,3vw,26px);
+background:rgba(10,10,11,.72);backdrop-filter:blur(14px) saturate(140%);
+-webkit-backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 3px rgba(22,199,132,.18)}
+h1{font-size:clamp(15px,2vw,17px);font-weight:600;margin:0;letter-spacing:-.01em;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+padding:4px 9px;border-radius:6px;border:1px solid var(--line2);color:var(--fg);flex:none}
+.when{margin-left:auto;color:var(--muted);font-size:clamp(11px,1.3vw,12.5px);font-family:var(--mono);white-space:nowrap}
+h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);
+margin:clamp(22px,4vw,34px) 0 12px;display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.muted{color:var(--muted)}.pos{color:var(--green)}.neg{color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:clamp(10px,1.6vw,14px)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;
+padding:clamp(13px,1.8vw,16px);position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 auto 0 0;width:2px}
 .card.BUY::before{background:var(--green)}.card.SELL::before{background:var(--red)}
-.card h3{margin:0 0 13px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:9px}
-.side{font-size:11px;font-weight:800;padding:3px 9px;border-radius:6px;color:#000;letter-spacing:.5px}
-.side.BUY{background:var(--green)}.side.SELL{background:var(--red)}
-.tag{font-size:12px;color:var(--muted);font-weight:400}
-.rows{display:grid;grid-template-columns:1fr auto;gap:7px 16px;font-size:14px}
+.card h3{margin:0 0 12px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.side{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:5px}
+.side.BUY{background:var(--green);color:#07120d}.side.SELL{background:var(--red);color:#1a0607}
+.tag{font-size:11px;color:var(--muted);font-weight:400}
+.rows{display:grid;grid-template-columns:1fr auto;gap:7px 14px;font-size:13.5px}
 .rows .k{color:var(--muted)}
-.rows .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:550}
-.pos{color:var(--green)}.neg{color:var(--red)}
-.why{margin-top:13px;padding-top:12px;border-top:1px solid var(--line);
-font-size:12.5px;color:var(--muted);line-height:1.6}
-.news{margin:9px 0 0;padding-left:16px;font-size:12.5px}
-.news li{margin:3px 0}.news a{color:var(--green);text-decoration:none}
-.news a:hover{text-decoration:underline}
-.panel{padding:6px 4px;overflow:auto}
-table{width:100%;border-collapse:collapse;font-size:14px}
+.rows .v{text-align:right;font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.why{margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
+.news{margin:9px 0 0;padding:0;list-style:none;font-size:12px}
+.news li{margin:5px 0;padding-left:12px;position:relative}
+.news li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:var(--faint)}
+.news a{color:var(--green);text-decoration:none}.news a:hover{text-decoration:underline}
+.panel{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px}
 th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-tr:last-child td{border-bottom:0}
-th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.8px}
-th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
-td b{font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+th{position:sticky;top:0;background:var(--surface);color:var(--muted);font-weight:600;
+text-transform:uppercase;font-size:10.5px;letter-spacing:.08em}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td .v,td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .panel a{color:var(--green);text-decoration:none}
-pre{margin:0;padding:18px;overflow:auto;font-size:12.5px;line-height:1.5;
-font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d8d8dc}
-.note{padding:20px;font-size:15px}
-footer{margin-top:34px;color:var(--muted);font-size:12px;line-height:1.7;text-align:center}
+pre{margin:0;padding:clamp(13px,1.8vw,16px);overflow-x:auto;font-family:var(--mono);
+font-size:12px;line-height:1.5;color:#d6d6db;-webkit-overflow-scrolling:touch}
+.note{border:1px solid var(--line);background:var(--surface);border-radius:12px;
+padding:clamp(16px,2.4vw,20px);font-size:14.5px}
+footer{margin-top:clamp(28px,5vw,40px);padding-top:16px;border-top:1px solid var(--line);
+color:var(--faint);font-size:11.5px;line-height:1.7;text-align:center}
+@media(max-width:560px){.when{margin-left:0;flex-basis:100%;order:3}.rows{font-size:13px}}
 """
 
 
@@ -84,20 +86,20 @@ def _signed(x):
     return f'<span class="{"pos" if v >= 0 else "neg"}">{v:+.1f}%</span>'
 
 
-def _headlines(heads, cls="news"):
+def _headlines(heads):
     out = []
     for item in heads or []:
         title, link = item[0], (item[1] if len(item) > 1 else "")
         out.append(f'<li><a href="{_e(link)}" target="_blank" rel="noopener">{_e(title)}</a></li>'
                    if link else f"<li>{_e(title)}</li>")
-    return f'<ul class="{cls}">{"".join(out)}</ul>' if out else ""
+    return f'<ul class="news">{"".join(out)}</ul>' if out else ""
 
 
 def _trade_card(entry, order_from):
     t, score = entry["t"], entry.get("score")
     side = t["side"]
-    rows = [("Entry trigger", f"Rs {t['entry']:,.2f}"), ("Stop loss", f"Rs {t['stop']:,.2f}"),
-            ("Target", f"Rs {t['target']:,.2f}"), ("Quantity", f"{t['qty']}"),
+    rows = [("Entry trigger", f"{t['entry']:,.2f}"), ("Stop loss", f"{t['stop']:,.2f}"),
+            ("Target", f"{t['target']:,.2f}"), ("Quantity", f"{t['qty']}"),
             ("Amount", f"Rs {t['amount']:,.0f}"),
             ("If target", f'<span class="pos">+Rs {t["profit"]:,.0f}</span>'),
             ("If stop", f'<span class="neg">&minus;Rs {t["loss"]:,.0f}</span>'),
@@ -107,9 +109,9 @@ def _trade_card(entry, order_from):
            f"&middot; range {t['atr_pct']:.1f}% &middot; news {score}")
     if t.get("open_volume"):
         why += f" &middot; open vol {t['open_volume']:.1f}x"
-    ordernote = (f'<div class="muted" style="font-size:12.5px;margin-top:8px">Order at {order_from} or later</div>'
+    ordernote = (f'<div class="muted" style="font-size:12px;margin-top:8px">Order at {order_from} or later</div>'
                  if order_from else "")
-    return (f'<div class="card glass {side}"><h3><span class="side {side}">{side}</span>'
+    return (f'<div class="card {side}"><h3><span class="side {side}">{side}</span>'
             f'{_e(t["symbol"])}<span class="tag">intraday / MIS</span></h3>'
             f'<div class="rows">{rowhtml}</div>{ordernote}'
             f'<div class="why">{why}</div>{_headlines(entry.get("heads"))}</div>')
@@ -126,9 +128,10 @@ def _watch_table(watchlist):
                   if link else f'<br><span class="muted" style="font-size:12px">{_e(title)}</span>')
         body.append(
             f'<tr><td><span class="side {f["side"]}" style="font-size:10px">{f["side"]}</span></td>'
-            f'<td><b>{_e(s)}</b>{hh}</td><td>{f["prev_close"]:,.1f}</td>'
-            f'<td>{_signed(f["rel_pct"])}</td><td>{f["vol_ratio"]:.1f}x</td><td>{_e(news)}</td></tr>')
-    return ('<div class="panel glass"><table><thead><tr><th>Side</th><th>Stock</th><th>Close</th>'
+            f'<td><b>{_e(s)}</b>{hh}</td><td class="n">{f["prev_close"]:,.1f}</td>'
+            f'<td class="n">{_signed(f["rel_pct"])}</td><td class="n">{f["vol_ratio"]:.1f}x</td>'
+            f'<td class="n">{_e(news)}</td></tr>')
+    return ('<div class="panel"><table><thead><tr><th>Side</th><th>Stock</th><th>Close</th>'
             '<th>vs Nifty 20d</th><th>Volume</th><th>News</th></tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>')
 
@@ -138,33 +141,33 @@ def render(payload):
     generated, order_from = payload.get("generated", ""), payload.get("order_from")
     parts = []
     if payload.get("note"):
-        parts.append(f'<div class="note glass">{_e(payload["note"])}</div>')
+        parts.append(f'<div class="note">{_e(payload["note"])}</div>')
     trades = payload.get("trades") or []
     if trades:
         parts.append("<h2>Trade ideas</h2>")
         parts.append(f'<div class="cards">{"".join(_trade_card(t, order_from) for t in trades)}</div>')
     elif mode == "morning" and not payload.get("note"):
-        parts.append('<div class="note glass">No stock passed the rules today. Not trading is the plan.</div>')
+        parts.append('<div class="note">No stock passed the rules today. Not trading is the plan.</div>')
     if payload.get("watchlist"):
         parts.append("<h2>Watchlist &mdash; next session</h2>" + _watch_table(payload["watchlist"]))
     if payload.get("paper_record"):
-        parts.append('<h2>Paper-trade record</h2><div class="glass"><pre>' + _e(payload["paper_record"]) + "</pre></div>")
+        parts.append('<h2>Paper-trade record</h2><div class="panel"><pre>' + _e(payload["paper_record"]) + "</pre></div>")
     if payload.get("backtest"):
-        parts.append('<h2>Backtest (after charges)</h2><div class="glass"><pre>' + _e(payload["backtest"]) + "</pre></div>")
+        parts.append('<h2>Backtest (after charges)</h2><div class="panel"><pre>' + _e(payload["backtest"]) + "</pre></div>")
     if payload.get("data_check"):
         parts.append('<p class="muted" style="font-size:12.5px;margin:16px 2px">' + _e(payload["data_check"]) + "</p>")
     body = payload.get("body")
     if body and not trades and not payload.get("watchlist"):
-        parts.append('<div class="glass"><pre>' + _e(body) + "</pre></div>")
+        parts.append('<div class="panel"><pre>' + _e(body) + "</pre></div>")
     footer = ("Does not place orders &mdash; you decide and place them yourself. "
               "Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 15:10.")
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
-            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<meta http-equiv="refresh" content="900"><title>{_e(title)}</title>'
             f'<style>{_CSS}</style></head><body><div class="wrap">'
-            f'<header class="glass"><span class="badge">{_e(mode)}</span><h1>{_e(title)}</h1>'
-            f'<span class="when">{_e(generated)}</span></header>{"".join(parts)}'
-            f'<footer>{footer}</footer></div></body></html>')
+            f'<header><span class="brand"><span class="dot"></span><h1>{_e(title)}</h1></span>'
+            f'<span class="chip">{_e(mode)}</span><span class="when">{_e(generated)}</span></header>'
+            f'{"".join(parts)}<footer>{footer}</footer></div></body></html>')
 
 
 def write(payload, directory=SITE_DIR):
