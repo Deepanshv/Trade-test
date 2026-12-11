@@ -1,0 +1,67 @@
+name: trade-mailer
+on:
+  schedule:                      # times are UTC (IST = UTC + 5:30)
+    - cron: "7 3 * * 1-5"        # 08:37 IST, then waits until 09:31
+    - cron: "47 15 * * 0-4"      # 21:17 IST Sun-Thu, then waits until 21:30
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [backtest, evening, morning]
+permissions:
+  contents: write                # to save journal.csv
+  pages: write                   # to publish the dashboard
+  id-token: write                # required by deploy-pages
+concurrency: trade-mailer
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - name: Run
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          # Auto-derived public page URL, shown as a link in every email.
+          DASHBOARD_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          SCHEDULE: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$SCHEDULE" in
+            "7 3 * * 1-5") python trader.py morning --wait ;;
+            "47 15 * * 0-4") python trader.py evening --wait ;;
+            *) if [ "$MODE" = morning ]; then python trader.py morning --wait; else python trader.py "$MODE"; fi ;;
+          esac
+      - name: Ensure a dashboard page exists
+        if: always()
+        run: |
+          mkdir -p site
+          [ -f site/index.html ] || echo "<h1>trade-mailer</h1><p>Last run produced no page. Check the Actions log.</p>" > site/index.html
+      - name: Save paper-trade record
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain journal.csv)" ]; then
+            git config user.name "trade-mailer"
+            git config user.email "actions@users.noreply.github.com"
+            git add journal.csv
+            git commit -m "Update paper-trade record"
+            git pull --rebase
+            git push
+          fi
+      - name: Upload dashboard artifact
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Publish dashboard to GitHub Pages
+        id: deploy
+        if: always()
+        uses: actions/deploy-pages@v4
