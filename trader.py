@@ -10,7 +10,7 @@ import config
 import datacheck
 import journal
 import dashboard
-from strategy import daily_features, select, simulate, after_open, to_tick
+from strategy import daily_features, select, simulate, after_open, to_tick, ENTRY_UNTIL, SQUARE_OFF
 
 IST = ZoneInfo("Asia/Kolkata")
 BAD = ("falls", "slumps", "plunge", "probe", "fraud", "raid", "penalty", "downgrade", "loss",
@@ -21,6 +21,11 @@ GOOD = ("surge", "jumps", "rally", "wins", "order", "upgrade", "profit", "beats"
 
 def now():
     return datetime.now(IST)
+
+
+def ampm(t):
+    """09:35 -> '9:35 AM' (friendlier than 24-hour for a new trader)."""
+    return t.strftime("%I:%M %p").lstrip("0")
 
 
 def download(interval, period):
@@ -246,8 +251,13 @@ def morning(wait):
     trades = select(rank(daily, today, rejected), intra, today, check_news)
     sent = now()
     of, data_line = order_time(sent), data_report(rejected)
-    payload = {"mode": "morning", "order_from": f"{of:%H:%M}", "data_check": data_line,
-               "trades": [{"t": t, "score": score, "heads": heads} for t, score, heads in trades]}
+    cards = []
+    for t, score, heads in trades:
+        buy = t["side"] == "BUY"
+        limit = to_tick(t["entry"] + (1 if buy else -1) * 0.25 * abs(t["entry"] - t["stop"]))
+        cards.append({"t": t, "score": score, "heads": heads, "limit": limit})
+    payload = {"mode": "morning", "data_check": data_line, "trades": cards,
+               "order_from": ampm(of), "entry_until": ampm(ENTRY_UNTIL), "square_off": ampm(SQUARE_OFF)}
     send(f"{len(trades)} trade idea(s)", format_trades(trades, of) + "\n\n" + data_line, payload)
     journal.record([t for t, _, _ in trades], sent)
 

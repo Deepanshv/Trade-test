@@ -2,14 +2,14 @@
 
 No external libraries, no JS, no network -- just string building.
 Palette is strictly black / white / green / red. The web page is a fluid, responsive
-fintech layout (sticky bar, hairline surfaces, tabular numerics); the email uses an
-inline-styled, table-based layout so it renders in Gmail/Outlook.
+fintech layout; the email uses inline-styled tables so it renders in Gmail/Outlook.
+Trade cards are written for a beginner: a plain lead line, then Timing / Prices / Money.
 """
 import html
 from pathlib import Path
 
 SITE_DIR = Path(__file__).with_name("site")
-
+RUPEE = "&#8377;"
 GREEN = "#16c784"
 RED = "#ea3943"
 
@@ -38,16 +38,23 @@ h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;
 margin:clamp(22px,4vw,34px) 0 12px;display:flex;align-items:center;gap:12px}
 h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .muted{color:var(--muted)}.pos{color:var(--green)}.neg{color:var(--red)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:clamp(10px,1.6vw,14px)}
+.caption{color:var(--muted);font-size:12px;margin:-4px 2px 12px;line-height:1.5}
+.howto{border:1px solid var(--line);border-left:2px solid var(--green);background:var(--surface);
+border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--muted);line-height:1.65;margin-bottom:14px}
+.howto b{color:var(--fg);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:clamp(10px,1.6vw,14px)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;
-padding:clamp(13px,1.8vw,16px);position:relative;overflow:hidden}
+padding:clamp(14px,1.8vw,17px);position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;inset:0 auto 0 0;width:2px}
 .card.BUY::before{background:var(--green)}.card.SELL::before{background:var(--red)}
-.card h3{margin:0 0 12px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .side{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:5px}
 .side.BUY{background:var(--green);color:#07120d}.side.SELL{background:var(--red);color:#1a0607}
 .tag{font-size:11px;color:var(--muted);font-weight:400}
-.rows{display:grid;grid-template-columns:1fr auto;gap:7px 14px;font-size:13.5px}
+.lead{font-size:13px;line-height:1.55;margin:0 0 6px;color:#d2d2d8}
+.block{margin-top:11px}
+.blabel{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+.rows{display:grid;grid-template-columns:1fr auto;gap:6px 14px;font-size:13.5px}
 .rows .k{color:var(--muted)}
 .rows .v{text-align:right;font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
 .why{margin-top:12px;padding-top:11px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
@@ -95,25 +102,43 @@ def _headlines(heads):
     return f'<ul class="news">{"".join(out)}</ul>' if out else ""
 
 
-def _trade_card(entry, order_from):
+def _block(label, rows):
+    r = "".join(f'<span class="k">{_e(k)}</span><span class="v">{v}</span>' for k, v in rows)
+    return f'<div class="block"><div class="blabel">{label}</div><div class="rows">{r}</div></div>'
+
+
+def _trade_card(entry, timing):
     t, score = entry["t"], entry.get("score")
-    side = t["side"]
-    rows = [("Entry trigger", f"{t['entry']:,.2f}"), ("Stop loss", f"{t['stop']:,.2f}"),
-            ("Target", f"{t['target']:,.2f}"), ("Quantity", f"{t['qty']}"),
-            ("Amount", f"Rs {t['amount']:,.0f}"),
-            ("If target", f'<span class="pos">+Rs {t["profit"]:,.0f}</span>'),
-            ("If stop", f'<span class="neg">&minus;Rs {t["loss"]:,.0f}</span>'),
-            ("Break-even win%", f"{t['breakeven']:.0%}")]
-    rowhtml = "".join(f'<span class="k">{_e(k)}</span><span class="v">{v}</span>' for k, v in rows)
-    why = (f"trend {side} &middot; vs Nifty 20d {t['rel_pct']:+.1f}% &middot; vol {t['vol_ratio']:.1f}x "
-           f"&middot; range {t['atr_pct']:.1f}% &middot; news {score}")
+    side, buy = t["side"], t["side"] == "BUY"
+    order_from, entry_until, square_off = timing
+    stop_mv = (t["stop"] / t["entry"] - 1) * 100
+    tgt_mv = (t["target"] / t["entry"] - 1) * 100
+    rr = t["profit"] / t["loss"] if t.get("loss") else 0
+    lead = (f'{"Buy" if buy else "Sell (short)"} if the price {"rises" if buy else "falls"} to '
+            f'{RUPEE}{t["entry"]:,.2f}. Book profit at {RUPEE}{t["target"]:,.2f}, or cut the loss at '
+            f'{RUPEE}{t["stop"]:,.2f}.')
+    timing_rows = [("Place order", f"{order_from} &ndash; {entry_until}"),
+                   ("Hold for", "Same day (intraday)"),
+                   ("Exit by", square_off)]
+    price_rows = [(("Buy" if buy else "Sell") + " trigger", f"{RUPEE}{t['entry']:,.2f}")]
+    if entry.get("limit"):
+        price_rows.append(("Order limit", f"{RUPEE}{entry['limit']:,.2f}"))
+    price_rows += [("Stop loss", f'<span class="neg">{RUPEE}{t["stop"]:,.2f} ({stop_mv:+.1f}%)</span>'),
+                   ("Target", f'<span class="pos">{RUPEE}{t["target"]:,.2f} ({tgt_mv:+.1f}%)</span>')]
+    money_rows = [("Quantity", f"{t['qty']} shares"),
+                  ("Amount", f"{RUPEE}{t['amount']:,.0f}"),
+                  ("Max gain", f'<span class="pos">+{RUPEE}{t["profit"]:,.0f}</span>'),
+                  ("Max loss", f'<span class="neg">&minus;{RUPEE}{t["loss"]:,.0f}</span>')]
+    why = (f"Risk {RUPEE}{t['loss']:,.0f} to make {RUPEE}{t['profit']:,.0f} &middot; reward:risk {rr:.1f}:1 "
+           f"&middot; break-even win {t['breakeven']:.0%} &middot; trend {side} &middot; vs Nifty 20d "
+           f"{t['rel_pct']:+.1f}% &middot; vol {t['vol_ratio']:.1f}x &middot; range {t['atr_pct']:.1f}%")
     if t.get("open_volume"):
         why += f" &middot; open vol {t['open_volume']:.1f}x"
-    ordernote = (f'<div class="muted" style="font-size:12px;margin-top:8px">Order at {order_from} or later</div>'
-                 if order_from else "")
+    why += f" &middot; news {score}"
     return (f'<div class="card {side}"><h3><span class="side {side}">{side}</span>'
             f'{_e(t["symbol"])}<span class="tag">intraday / MIS</span></h3>'
-            f'<div class="rows">{rowhtml}</div>{ordernote}'
+            f'<p class="lead">{lead}</p>'
+            f'{_block("Timing", timing_rows)}{_block("Prices", price_rows)}{_block("Money", money_rows)}'
             f'<div class="why">{why}</div>{_headlines(entry.get("heads"))}</div>')
 
 
@@ -138,29 +163,45 @@ def _watch_table(watchlist):
 
 def render(payload):
     mode, title = payload.get("mode", "update"), payload.get("title", "Trade mailer")
-    generated, order_from = payload.get("generated", ""), payload.get("order_from")
+    generated = payload.get("generated", "")
+    timing = (payload.get("order_from", "9:35 AM"), payload.get("entry_until", "11:00 AM"),
+              payload.get("square_off", "3:10 PM"))
     parts = []
     if payload.get("note"):
         parts.append(f'<div class="note">{_e(payload["note"])}</div>')
     trades = payload.get("trades") or []
     if trades:
         parts.append("<h2>Trade ideas</h2>")
-        parts.append(f'<div class="cards">{"".join(_trade_card(t, order_from) for t in trades)}</div>')
+        parts.append('<div class="howto"><b>How to trade these:</b> during the <b>Timing</b> window, place the '
+                     'order at the trigger price, then <b>immediately set the stop loss and target</b>. If neither '
+                     f'is hit, exit by {_e(timing[2])}. &quot;Max gain&quot; and &quot;Max loss&quot; are the rupees '
+                     'you make or lose on that single trade. Rule-based suggestions, not guarantees &mdash; '
+                     'paper-trade first.</div>')
+        parts.append(f'<div class="cards">{"".join(_trade_card(t, timing) for t in trades)}</div>')
     elif mode == "morning" and not payload.get("note"):
         parts.append('<div class="note">No stock passed the rules today. Not trading is the plan.</div>')
     if payload.get("watchlist"):
-        parts.append("<h2>Watchlist &mdash; next session</h2>" + _watch_table(payload["watchlist"]))
+        parts.append("<h2>Watchlist &mdash; next session</h2>")
+        parts.append('<p class="caption">Shortlist for tomorrow (not trades yet). These turn into full ideas '
+                     'with entry, stop and target in the 9:30 AM mail.</p>')
+        parts.append(_watch_table(payload["watchlist"]))
     if payload.get("paper_record"):
-        parts.append('<h2>Paper-trade record</h2><div class="panel"><pre>' + _e(payload["paper_record"]) + "</pre></div>")
+        parts.append("<h2>Paper-trade record</h2>")
+        parts.append('<p class="caption">How the mailed ideas would have done if you took every one '
+                     '(scored on 5-minute candles). Practice first; no real money yet.</p>')
+        parts.append('<div class="panel"><pre>' + _e(payload["paper_record"]) + "</pre></div>")
     if payload.get("backtest"):
-        parts.append('<h2>Backtest (after charges)</h2><div class="panel"><pre>' + _e(payload["backtest"]) + "</pre></div>")
+        parts.append("<h2>Backtest (after charges)</h2>")
+        parts.append('<p class="caption">How the rules would have done over the last ~60 days after costs. '
+                     'Trust a row only if BOTH halves are positive.</p>')
+        parts.append('<div class="panel"><pre>' + _e(payload["backtest"]) + "</pre></div>")
     if payload.get("data_check"):
         parts.append('<p class="muted" style="font-size:12.5px;margin:16px 2px">' + _e(payload["data_check"]) + "</p>")
     body = payload.get("body")
     if body and not trades and not payload.get("watchlist"):
         parts.append('<div class="panel"><pre>' + _e(body) + "</pre></div>")
     footer = ("Does not place orders &mdash; you decide and place them yourself. "
-              "Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 15:10.")
+              "Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 3:10 PM.")
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<meta http-equiv="refresh" content="900"><title>{_e(title)}</title>'
@@ -179,7 +220,7 @@ def write(payload, directory=SITE_DIR):
 
 # ---------------------------------------------------------------- HTML email
 # Email clients ignore <style>/backdrop-filter, so everything here is inline and
-# table-based. Same black/white/green/red palette, no glass (not supported in mail).
+# table-based. Same palette, "Rs" instead of the rupee glyph for client safety.
 
 _BG, _PANEL, _BORDER = "#0a0a0a", "#141417", "#26262b"
 _FG, _MUTED, _WHITE = "#eaeaea", "#8b8b92", "#ffffff"
@@ -209,34 +250,47 @@ def _em_kv(rows):
     return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{"".join(out)}</table>'
 
 
-def _em_trade(entry, order_from):
+def _em_sub(label, kv):
+    return (f'<div style="color:{_MUTED};font-size:10px;text-transform:uppercase;letter-spacing:.12em;'
+            f'margin:13px 0 6px">{label}</div>{kv}')
+
+
+def _em_trade(entry, timing):
     t, score = entry["t"], entry.get("score")
-    side = t["side"]
-    accent = GREEN if side == "BUY" else RED
+    side, buy = t["side"], t["side"] == "BUY"
+    order_from, entry_until, square_off = timing
+    accent = GREEN if buy else RED
+    stop_mv = (t["stop"] / t["entry"] - 1) * 100
+    tgt_mv = (t["target"] / t["entry"] - 1) * 100
+    rr = t["profit"] / t["loss"] if t.get("loss") else 0
     head = (f'<span style="background:{accent};color:#000;font-size:11px;font-weight:800;'
             f'padding:3px 9px;border-radius:5px;letter-spacing:.5px">{side}</span> '
             f'<span style="color:{_WHITE};font-size:17px;font-weight:600">{_e(t["symbol"])}</span> '
             f'<span style="color:{_MUTED};font-size:12px">intraday / MIS</span>')
-    kv = _em_kv([("Entry trigger", f"Rs {t['entry']:,.2f}", None),
-                 ("Stop loss", f"Rs {t['stop']:,.2f}", None),
-                 ("Target", f"Rs {t['target']:,.2f}", None),
-                 ("Quantity", f"{t['qty']}", None),
-                 ("Amount", f"Rs {t['amount']:,.0f}", None),
-                 ("If target", f"+Rs {t['profit']:,.0f}", GREEN),
-                 ("If stop", f"&minus;Rs {t['loss']:,.0f}", RED),
-                 ("Break-even win%", f"{t['breakeven']:.0%}", None)])
-    why = (f"trend {side} &middot; vs Nifty 20d {t['rel_pct']:+.1f}% &middot; vol {t['vol_ratio']:.1f}x "
-           f"&middot; range {t['atr_pct']:.1f}% &middot; news {score}")
-    onote = (f'<div style="color:{_MUTED};font-size:12px;margin-top:8px">Order at {order_from} or later</div>'
-             if order_from else "")
+    lead = (f'<div style="color:#d2d2d8;font-size:13px;line-height:1.5;margin:11px 0 2px">'
+            f'{"Buy" if buy else "Sell (short)"} if the price {"rises" if buy else "falls"} to '
+            f'Rs {t["entry"]:,.2f}. Book profit at Rs {t["target"]:,.2f}, or cut the loss at Rs {t["stop"]:,.2f}.</div>')
+    timing_kv = _em_kv([("Place order", f"{order_from} &ndash; {entry_until}", None),
+                        ("Hold for", "Same day (intraday)", None), ("Exit by", square_off, None)])
+    prices = [((("Buy" if buy else "Sell") + " trigger"), f"Rs {t['entry']:,.2f}", None)]
+    if entry.get("limit"):
+        prices.append(("Order limit", f"Rs {entry['limit']:,.2f}", None))
+    prices += [("Stop loss", f"Rs {t['stop']:,.2f} ({stop_mv:+.1f}%)", RED),
+               ("Target", f"Rs {t['target']:,.2f} ({tgt_mv:+.1f}%)", GREEN)]
+    money_kv = _em_kv([("Quantity", f"{t['qty']} shares", None), ("Amount", f"Rs {t['amount']:,.0f}", None),
+                       ("Max gain", f"+Rs {t['profit']:,.0f}", GREEN), ("Max loss", f"&minus;Rs {t['loss']:,.0f}", RED)])
+    why = (f"Risk Rs {t['loss']:,.0f} to make Rs {t['profit']:,.0f} &middot; reward:risk {rr:.1f}:1 &middot; "
+           f"break-even win {t['breakeven']:.0%} &middot; trend {side} &middot; vs Nifty {t['rel_pct']:+.1f}% "
+           f"&middot; vol {t['vol_ratio']:.1f}x &middot; news {score}")
     news = ""
     for it in entry.get("heads") or []:
         title, link = it[0], (it[1] if len(it) > 1 else "")
         news += (f'<div style="margin-top:6px;font-size:12px">&bull; '
                  + (f'<a href="{_e(link)}" style="color:{GREEN};text-decoration:none">{_e(title)}</a>'
                     if link else f'<span style="color:{_MUTED}">{_e(title)}</span>') + "</div>")
-    inner = (f'<div style="margin-bottom:12px">{head}</div>{kv}{onote}'
-             f'<div style="border-top:1px solid {_BORDER};margin-top:12px;padding-top:10px;'
+    inner = (f'<div style="margin-bottom:2px">{head}</div>{lead}'
+             f'{_em_sub("Timing", timing_kv)}{_em_sub("Prices", _em_kv(prices))}{_em_sub("Money", money_kv)}'
+             f'<div style="border-top:1px solid {_BORDER};margin-top:13px;padding-top:10px;'
              f'color:{_MUTED};font-size:12px;line-height:1.6">{why}{news}</div>')
     return _em_panel(inner, accent)
 
@@ -280,6 +334,10 @@ def _em_heading(text):
             f'font-weight:700;text-transform:uppercase;letter-spacing:1.4px">{_e(text)}</td></tr>')
 
 
+def _em_caption(text):
+    return (f'<tr><td style="padding:0 2px 10px;color:{_MUTED};font-size:12px;line-height:1.5">{_e(text)}</td></tr>')
+
+
 def _em_button(url):
     return (f'<tr><td style="padding:4px 0 18px"><a href="{_e(url)}" '
             f'style="display:inline-block;background:{GREEN};color:#000;font-weight:700;font-size:14px;'
@@ -289,7 +347,9 @@ def _em_button(url):
 
 def render_email(payload, body="", url=""):
     mode, title = payload.get("mode", "update"), payload.get("title", "Trade mailer")
-    generated, order_from = payload.get("generated", ""), payload.get("order_from")
+    generated = payload.get("generated", "")
+    timing = (payload.get("order_from", "9:35 AM"), payload.get("entry_until", "11:00 AM"),
+              payload.get("square_off", "3:10 PM"))
     mbg = GREEN if mode == "morning" else (RED if mode == "evening" else _WHITE)
     header = (f'<tr><td style="padding:2px 2px 18px">'
               f'<table role="presentation" width="100%"><tr>'
@@ -308,12 +368,16 @@ def render_email(payload, body="", url=""):
     trades = payload.get("trades") or []
     if trades:
         s.append(_em_heading("Trade ideas"))
-        s += [_em_trade(t, order_from) for t in trades]
+        s.append(_em_caption("Place the order in the Timing window, then set the stop loss and target at once. "
+                             f"Exit by {timing[2]} if neither is hit. Max gain / Max loss = rupees on that trade."))
+        s += [_em_trade(t, timing) for t in trades]
     elif mode == "morning" and not payload.get("note"):
         s.append(_em_panel(f'<div style="color:{_FG};font-size:15px">No stock passed the rules today. '
                            f'Not trading is the plan.</div>'))
     if payload.get("watchlist"):
         s.append(_em_heading("Watchlist — next session"))
+        s.append(_em_caption("Shortlist for tomorrow (not trades yet). Full ideas with entry/stop/target come in "
+                             "the 9:30 AM mail."))
         s.append(_em_watch(payload["watchlist"]))
     if payload.get("paper_record"):
         s.append(_em_heading("Paper-trade record"))
@@ -327,5 +391,5 @@ def render_email(payload, body="", url=""):
         s.append(_em_pre(None, body))
     footer = (f'<tr><td style="padding:20px 4px 6px;color:{_MUTED};font-size:11px;line-height:1.7;'
               f'text-align:center">Does not place orders &mdash; you decide and place them yourself.<br>'
-              f'Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 15:10.</td></tr>')
+              f'Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 3:10 PM.</td></tr>')
     return _em_wrap(header + "".join(s) + footer)
