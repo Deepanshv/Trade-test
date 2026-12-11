@@ -291,7 +291,11 @@ def send(subject, body, payload=None):
     msg = EmailMessage()
     msg["Subject"], msg["From"] = subject, user
     msg["To"] = os.getenv("MAIL_TO") or config.MAIL_TO_DEFAULT or user
-    msg.set_content(body)
+    msg.set_content(body)  # plain-text fallback
+    try:
+        msg.add_alternative(dashboard.render_email(payload, body, url), subtype="html")
+    except Exception as e:
+        print("html email not built:", type(e).__name__, e)
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
         s.login(user, password)
         s.send_message(msg)

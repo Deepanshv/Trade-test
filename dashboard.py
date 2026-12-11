@@ -1,54 +1,74 @@
-"""Builds a single self-contained index.html dashboard for the latest run.
+"""Builds the web dashboard (index.html) AND the structured HTML email body.
 
-No external libraries, no JS frameworks, no network: just string building, so it
-works the same on GitHub Actions, as an email attachment, or opened locally.
-The GitHub Pages workflow uploads the `site/` folder this writes to.
+No external libraries, no JS, no network -- just string building.
+Palette is strictly black / white / green / red. The web page uses glassmorphism;
+the email uses an inline-styled, table-based layout so it renders in Gmail/Outlook.
 """
 import html
-from datetime import time
 from pathlib import Path
 
 SITE_DIR = Path(__file__).with_name("site")
 
+GREEN = "#16c784"
+RED = "#f6465c"
+
+# ---------------------------------------------------------------- web dashboard
+
 _CSS = """
-:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--fg:#e6edf3;--muted:#8b949e;
---buy:#2ea043;--sell:#f85149;--accent:#388bfd}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
-font:16px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:18px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;
-border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
-h1{font-size:20px;margin:0}
-.badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;
-background:var(--accent);color:#fff;text-transform:uppercase;letter-spacing:.4px}
-.muted{color:var(--muted);font-size:14px}
-.when{margin-left:auto;color:var(--muted);font-size:13px}
-h2{font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
-margin:26px 0 12px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-left-width:4px;
-border-radius:10px;padding:14px}
-.card.BUY{border-left-color:var(--buy)}.card.SELL{border-left-color:var(--sell)}
-.card h3{margin:0 0 10px;font-size:17px;display:flex;align-items:center;gap:8px}
-.side{font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px;color:#fff}
-.side.BUY{background:var(--buy)}.side.SELL{background:var(--sell)}
-.rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px}
-.rows .k{color:var(--muted)}.rows .v{text-align:right;font-variant-numeric:tabular-nums}
-.pos{color:var(--buy)}.neg{color:var(--sell)}
-.why{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);
-font-size:13px;color:var(--muted)}
-.news{margin:8px 0 0;padding-left:16px;font-size:13px}.news a{color:var(--accent)}
+:root{--green:#16c784;--red:#f6465c;--fg:#f4f4f5;--muted:#9a9a9f;
+--glass:rgba(255,255,255,.045);--line:rgba(255,255,255,.10)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:var(--fg);
+font:16px/1.55 ui-sans-serif,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+background:
+ radial-gradient(60vw 60vw at 12% -12%,rgba(22,199,132,.12),transparent 58%),
+ radial-gradient(60vw 60vw at 102% 112%,rgba(246,70,92,.12),transparent 58%),
+ radial-gradient(40vw 40vw at 90% -10%,rgba(255,255,255,.05),transparent 60%),#000}
+.wrap{max-width:940px;margin:0 auto;padding:20px 16px 48px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;
+backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%);
+box-shadow:0 10px 40px rgba(0,0,0,.45)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+padding:16px 20px;margin-bottom:22px}
+h1{font-size:19px;font-weight:650;margin:0;letter-spacing:.2px}
+.badge{font-size:11px;font-weight:700;padding:4px 11px;border-radius:30px;
+background:#fff;color:#000;text-transform:uppercase;letter-spacing:1px}
+.when{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;
+color:var(--muted);margin:30px 2px 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:16px}
+.card{padding:16px 17px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.card.BUY::before{background:var(--green)}.card.SELL::before{background:var(--red)}
+.card h3{margin:0 0 13px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:9px}
+.side{font-size:11px;font-weight:800;padding:3px 9px;border-radius:6px;color:#000;letter-spacing:.5px}
+.side.BUY{background:var(--green)}.side.SELL{background:var(--red)}
+.tag{font-size:12px;color:var(--muted);font-weight:400}
+.rows{display:grid;grid-template-columns:1fr auto;gap:7px 16px;font-size:14px}
+.rows .k{color:var(--muted)}
+.rows .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:550}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.why{margin-top:13px;padding-top:12px;border-top:1px solid var(--line);
+font-size:12.5px;color:var(--muted);line-height:1.6}
+.news{margin:9px 0 0;padding-left:16px;font-size:12.5px}
+.news li{margin:3px 0}.news a{color:var(--green);text-decoration:none}
+.news a:hover{text-decoration:underline}
+.panel{padding:6px 4px;overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;
-white-space:nowrap}th{color:var(--muted);font-weight:600;text-align:right}
+th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.8px}
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
-pre{background:var(--card);border:1px solid var(--line);border-radius:10px;
-padding:14px;overflow:auto;font-size:12.5px;line-height:1.45}
-.note{background:var(--card);border:1px solid var(--line);border-radius:10px;
-padding:18px;font-size:15px}
-footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);
-color:var(--muted);font-size:12.5px}
-a{color:var(--accent)}
+td b{font-weight:600}
+.panel a{color:var(--green);text-decoration:none}
+pre{margin:0;padding:18px;overflow:auto;font-size:12.5px;line-height:1.5;
+font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#d8d8dc}
+.note{padding:20px;font-size:15px}
+footer{margin-top:34px;color:var(--muted);font-size:12px;line-height:1.7;text-align:center}
 """
 
 
@@ -61,112 +81,90 @@ def _signed(x):
         v = float(x)
     except (TypeError, ValueError):
         return _e(x)
-    cls = "pos" if v >= 0 else "neg"
-    return f'<span class="{cls}">{v:+.1f}%</span>'
+    return f'<span class="{"pos" if v >= 0 else "neg"}">{v:+.1f}%</span>'
 
 
-def _headlines(heads):
+def _headlines(heads, cls="news"):
     out = []
     for item in heads or []:
-        title = item[0]
-        link = item[1] if len(item) > 1 else ""
-        if link:
-            out.append(f'<li><a href="{_e(link)}" target="_blank" rel="noopener">{_e(title)}</a></li>')
-        else:
-            out.append(f"<li>{_e(title)}</li>")
-    return f'<ul class="news">{"".join(out)}</ul>' if out else ""
+        title, link = item[0], (item[1] if len(item) > 1 else "")
+        out.append(f'<li><a href="{_e(link)}" target="_blank" rel="noopener">{_e(title)}</a></li>'
+                   if link else f"<li>{_e(title)}</li>")
+    return f'<ul class="{cls}">{"".join(out)}</ul>' if out else ""
 
 
 def _trade_card(entry, order_from):
     t, score = entry["t"], entry.get("score")
     side = t["side"]
-    rows = [
-        ("Entry trigger", f"Rs {t['entry']:,.2f}"),
-        ("Stop loss", f"Rs {t['stop']:,.2f}"),
-        ("Target", f"Rs {t['target']:,.2f}"),
-        ("Quantity", f"{t['qty']}"),
-        ("Amount", f"Rs {t['amount']:,.0f}"),
-        ("If target", f'<span class="pos">+Rs {t["profit"]:,.0f}</span>'),
-        ("If stop", f'<span class="neg">-Rs {t["loss"]:,.0f}</span>'),
-        ("Break-even win%", f"{t['breakeven']:.0%}"),
-    ]
+    rows = [("Entry trigger", f"Rs {t['entry']:,.2f}"), ("Stop loss", f"Rs {t['stop']:,.2f}"),
+            ("Target", f"Rs {t['target']:,.2f}"), ("Quantity", f"{t['qty']}"),
+            ("Amount", f"Rs {t['amount']:,.0f}"),
+            ("If target", f'<span class="pos">+Rs {t["profit"]:,.0f}</span>'),
+            ("If stop", f'<span class="neg">&minus;Rs {t["loss"]:,.0f}</span>'),
+            ("Break-even win%", f"{t['breakeven']:.0%}")]
     rowhtml = "".join(f'<span class="k">{_e(k)}</span><span class="v">{v}</span>' for k, v in rows)
-    why = (f"Why: trend {side} &middot; vs Nifty 20d {t['rel_pct']:+.1f}% &middot; "
-           f"vol {t['vol_ratio']:.1f}x &middot; range {t['atr_pct']:.1f}% &middot; news {score}")
+    why = (f"trend {side} &middot; vs Nifty 20d {t['rel_pct']:+.1f}% &middot; vol {t['vol_ratio']:.1f}x "
+           f"&middot; range {t['atr_pct']:.1f}% &middot; news {score}")
     if t.get("open_volume"):
         why += f" &middot; open vol {t['open_volume']:.1f}x"
-    ordernote = f'<div class="muted" style="font-size:13px;margin-top:6px">Order at {order_from} or later</div>' if order_from else ""
-    return (f'<div class="card {side}"><h3><span class="side {side}">{side}</span>{_e(t["symbol"])}'
-            f'<span class="muted" style="font-size:13px">intraday / MIS</span></h3>'
-            f'<div class="rows">{rowhtml}</div>{ordernote}<div class="why">{why}</div>'
-            f'{_headlines(entry.get("heads"))}</div>')
+    ordernote = (f'<div class="muted" style="font-size:12.5px;margin-top:8px">Order at {order_from} or later</div>'
+                 if order_from else "")
+    return (f'<div class="card glass {side}"><h3><span class="side {side}">{side}</span>'
+            f'{_e(t["symbol"])}<span class="tag">intraday / MIS</span></h3>'
+            f'<div class="rows">{rowhtml}</div>{ordernote}'
+            f'<div class="why">{why}</div>{_headlines(entry.get("heads"))}</div>')
 
 
-def _watch_rows(watchlist):
+def _watch_table(watchlist):
     body = []
     for w in watchlist:
-        s, f = w["s"], w["f"]
-        news = w.get("score")
-        heads = w.get("heads") or []
-        head_html = ""
+        s, f, news, heads = w["s"], w["f"], w.get("score"), w.get("heads") or []
+        hh = ""
         if heads:
-            first = heads[0]
-            link = first[1] if len(first) > 1 else ""
-            head_html = (f'<br><a href="{_e(link)}" target="_blank" rel="noopener" '
-                         f'style="font-size:12px">{_e(first[0])}</a>') if link else f'<br><span class="muted" style="font-size:12px">{_e(first[0])}</span>'
+            title, link = heads[0][0], (heads[0][1] if len(heads[0]) > 1 else "")
+            hh = (f'<br><a href="{_e(link)}" target="_blank" rel="noopener" style="font-size:12px">{_e(title)}</a>'
+                  if link else f'<br><span class="muted" style="font-size:12px">{_e(title)}</span>')
         body.append(
-            f'<tr><td><span class="side {f["side"]}" style="font-size:11px">{f["side"]}</span></td>'
-            f'<td><b>{_e(s)}</b>{head_html}</td>'
-            f'<td>{f["prev_close"]:,.1f}</td><td>{_signed(f["rel_pct"])}</td>'
-            f'<td>{f["vol_ratio"]:.1f}x</td><td>{_e(news)}</td></tr>')
-    return ("<table><thead><tr><th>Side</th><th>Stock</th><th>Close</th>"
-            "<th>vs Nifty 20d</th><th>Volume</th><th>News</th></tr></thead>"
-            f"<tbody>{''.join(body)}</tbody></table>")
+            f'<tr><td><span class="side {f["side"]}" style="font-size:10px">{f["side"]}</span></td>'
+            f'<td><b>{_e(s)}</b>{hh}</td><td>{f["prev_close"]:,.1f}</td>'
+            f'<td>{_signed(f["rel_pct"])}</td><td>{f["vol_ratio"]:.1f}x</td><td>{_e(news)}</td></tr>')
+    return ('<div class="panel glass"><table><thead><tr><th>Side</th><th>Stock</th><th>Close</th>'
+            '<th>vs Nifty 20d</th><th>Volume</th><th>News</th></tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
 def render(payload):
-    mode = payload.get("mode", "update")
-    title = payload.get("title", "Trade mailer")
-    generated = payload.get("generated", "")
-    order_from = payload.get("order_from")
+    mode, title = payload.get("mode", "update"), payload.get("title", "Trade mailer")
+    generated, order_from = payload.get("generated", ""), payload.get("order_from")
     parts = []
-
     if payload.get("note"):
-        parts.append(f'<div class="note">{_e(payload["note"])}</div>')
-
+        parts.append(f'<div class="note glass">{_e(payload["note"])}</div>')
     trades = payload.get("trades") or []
     if trades:
         parts.append("<h2>Trade ideas</h2>")
         parts.append(f'<div class="cards">{"".join(_trade_card(t, order_from) for t in trades)}</div>')
     elif mode == "morning" and not payload.get("note"):
-        parts.append('<div class="note">No stock passed the rules today. Not trading is the plan.</div>')
-
+        parts.append('<div class="note glass">No stock passed the rules today. Not trading is the plan.</div>')
     if payload.get("watchlist"):
-        parts.append("<h2>Watchlist &mdash; next session</h2>")
-        parts.append(_watch_rows(payload["watchlist"]))
-
+        parts.append("<h2>Watchlist &mdash; next session</h2>" + _watch_table(payload["watchlist"]))
     if payload.get("paper_record"):
-        parts.append("<h2>Paper-trade record</h2><pre>" + _e(payload["paper_record"]) + "</pre>")
+        parts.append('<h2>Paper-trade record</h2><div class="glass"><pre>' + _e(payload["paper_record"]) + "</pre></div>")
     if payload.get("backtest"):
-        parts.append("<h2>Backtest (after charges)</h2><pre>" + _e(payload["backtest"]) + "</pre>")
+        parts.append('<h2>Backtest (after charges)</h2><div class="glass"><pre>' + _e(payload["backtest"]) + "</pre></div>")
     if payload.get("data_check"):
-        parts.append('<p class="muted">' + _e(payload["data_check"]) + "</p>")
-
+        parts.append('<p class="muted" style="font-size:12.5px;margin:16px 2px">' + _e(payload["data_check"]) + "</p>")
     body = payload.get("body")
     if body and not trades and not payload.get("watchlist"):
-        parts.append("<pre>" + _e(body) + "</pre>")
-
-    footer = ("It does not place orders &mdash; you decide and place them yourself. "
-              "Rule-based ideas, not guarantees. Paper-trade first. "
-              "Close anything open by 15:10.")
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="900">
-<title>{_e(title)}</title><style>{_CSS}</style></head><body><div class="wrap">
-<header><span class="badge">{_e(mode)}</span><h1>{_e(title)}</h1>
-<span class="when">{_e(generated)}</span></header>
-{''.join(parts)}
-<footer>{footer}</footer></div></body></html>"""
+        parts.append('<div class="glass"><pre>' + _e(body) + "</pre></div>")
+    footer = ("Does not place orders &mdash; you decide and place them yourself. "
+              "Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 15:10.")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<meta http-equiv="refresh" content="900"><title>{_e(title)}</title>'
+            f'<style>{_CSS}</style></head><body><div class="wrap">'
+            f'<header class="glass"><span class="badge">{_e(mode)}</span><h1>{_e(title)}</h1>'
+            f'<span class="when">{_e(generated)}</span></header>{"".join(parts)}'
+            f'<footer>{footer}</footer></div></body></html>')
 
 
 def write(payload, directory=SITE_DIR):
@@ -174,3 +172,157 @@ def write(payload, directory=SITE_DIR):
     path = directory / "index.html"
     path.write_text(render(payload), encoding="utf-8")
     return path
+
+
+# ---------------------------------------------------------------- HTML email
+# Email clients ignore <style>/backdrop-filter, so everything here is inline and
+# table-based. Same black/white/green/red palette, no glass (not supported in mail).
+
+_BG, _PANEL, _BORDER = "#0a0a0a", "#141417", "#26262b"
+_FG, _MUTED, _WHITE = "#eaeaea", "#8b8b92", "#ffffff"
+
+
+def _em_wrap(inner):
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+            f'style="background:{_BG};margin:0;padding:0"><tr><td align="center" style="padding:22px 12px">'
+            f'<table role="presentation" width="640" cellpadding="0" cellspacing="0" '
+            f'style="width:640px;max-width:100%;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif">'
+            f'{inner}</table></td></tr></table>')
+
+
+def _em_panel(inner, accent=None):
+    edge = f"border-left:3px solid {accent};" if accent else ""
+    return (f'<tr><td style="padding:0 0 14px"><table role="presentation" width="100%" cellpadding="0" '
+            f'cellspacing="0" style="background:{_PANEL};border:1px solid {_BORDER};{edge}border-radius:12px">'
+            f'<tr><td style="padding:16px 18px">{inner}</td></tr></table></td></tr>')
+
+
+def _em_kv(rows):
+    out = []
+    for k, v, color in rows:
+        c = f"color:{color};" if color else f"color:{_FG};"
+        out.append(f'<tr><td style="padding:4px 0;color:{_MUTED};font-size:13px">{k}</td>'
+                   f'<td align="right" style="padding:4px 0;{c}font-size:14px;font-weight:600">{v}</td></tr>')
+    return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{"".join(out)}</table>'
+
+
+def _em_trade(entry, order_from):
+    t, score = entry["t"], entry.get("score")
+    side = t["side"]
+    accent = GREEN if side == "BUY" else RED
+    head = (f'<span style="background:{accent};color:#000;font-size:11px;font-weight:800;'
+            f'padding:3px 9px;border-radius:5px;letter-spacing:.5px">{side}</span> '
+            f'<span style="color:{_WHITE};font-size:17px;font-weight:600">{_e(t["symbol"])}</span> '
+            f'<span style="color:{_MUTED};font-size:12px">intraday / MIS</span>')
+    kv = _em_kv([("Entry trigger", f"Rs {t['entry']:,.2f}", None),
+                 ("Stop loss", f"Rs {t['stop']:,.2f}", None),
+                 ("Target", f"Rs {t['target']:,.2f}", None),
+                 ("Quantity", f"{t['qty']}", None),
+                 ("Amount", f"Rs {t['amount']:,.0f}", None),
+                 ("If target", f"+Rs {t['profit']:,.0f}", GREEN),
+                 ("If stop", f"&minus;Rs {t['loss']:,.0f}", RED),
+                 ("Break-even win%", f"{t['breakeven']:.0%}", None)])
+    why = (f"trend {side} &middot; vs Nifty 20d {t['rel_pct']:+.1f}% &middot; vol {t['vol_ratio']:.1f}x "
+           f"&middot; range {t['atr_pct']:.1f}% &middot; news {score}")
+    onote = (f'<div style="color:{_MUTED};font-size:12px;margin-top:8px">Order at {order_from} or later</div>'
+             if order_from else "")
+    news = ""
+    for it in entry.get("heads") or []:
+        title, link = it[0], (it[1] if len(it) > 1 else "")
+        news += (f'<div style="margin-top:6px;font-size:12px">&bull; '
+                 + (f'<a href="{_e(link)}" style="color:{GREEN};text-decoration:none">{_e(title)}</a>'
+                    if link else f'<span style="color:{_MUTED}">{_e(title)}</span>') + "</div>")
+    inner = (f'<div style="margin-bottom:12px">{head}</div>{kv}{onote}'
+             f'<div style="border-top:1px solid {_BORDER};margin-top:12px;padding-top:10px;'
+             f'color:{_MUTED};font-size:12px;line-height:1.6">{why}{news}</div>')
+    return _em_panel(inner, accent)
+
+
+def _em_watch(watchlist):
+    head = (f'<tr style="color:{_MUTED};font-size:11px;text-transform:uppercase;letter-spacing:.5px">'
+            f'<td style="padding:6px 8px">Side</td><td style="padding:6px 8px">Stock</td>'
+            f'<td align="right" style="padding:6px 8px">Close</td>'
+            f'<td align="right" style="padding:6px 8px">vs Nifty</td>'
+            f'<td align="right" style="padding:6px 8px">Vol</td>'
+            f'<td align="right" style="padding:6px 8px">News</td></tr>')
+    rows = []
+    for w in watchlist:
+        s, f, news = w["s"], w["f"], w.get("score")
+        col = GREEN if f["rel_pct"] >= 0 else RED
+        sc = GREEN if f["side"] == "BUY" else RED
+        rows.append(
+            f'<tr style="border-top:1px solid {_BORDER}">'
+            f'<td style="padding:9px 8px"><span style="background:{sc};color:#000;font-size:10px;'
+            f'font-weight:800;padding:2px 7px;border-radius:4px">{f["side"]}</span></td>'
+            f'<td style="padding:9px 8px;color:{_WHITE};font-weight:600">{_e(s)}</td>'
+            f'<td align="right" style="padding:9px 8px;color:{_FG}">{f["prev_close"]:,.1f}</td>'
+            f'<td align="right" style="padding:9px 8px;color:{col}">{f["rel_pct"]:+.1f}%</td>'
+            f'<td align="right" style="padding:9px 8px;color:{_FG}">{f["vol_ratio"]:.1f}x</td>'
+            f'<td align="right" style="padding:9px 8px;color:{_FG}">{_e(news)}</td></tr>')
+    table = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+             f'style="font-size:13px">{head}{"".join(rows)}</table>')
+    return _em_panel(table)
+
+
+def _em_pre(title, text):
+    head = (f'<div style="color:{_MUTED};font-size:11px;text-transform:uppercase;letter-spacing:1px;'
+            f'margin-bottom:10px">{_e(title)}</div>') if title else ""
+    pre = (f'<pre style="margin:0;white-space:pre;overflow:auto;color:#d8d8dc;font-size:12px;'
+           f'line-height:1.5;font-family:Consolas,Menlo,monospace">{_e(text)}</pre>')
+    return _em_panel(head + pre)
+
+
+def _em_heading(text):
+    return (f'<tr><td style="padding:14px 2px 10px;color:{_MUTED};font-size:11px;'
+            f'font-weight:700;text-transform:uppercase;letter-spacing:1.4px">{_e(text)}</td></tr>')
+
+
+def _em_button(url):
+    return (f'<tr><td style="padding:4px 0 18px"><a href="{_e(url)}" '
+            f'style="display:inline-block;background:{GREEN};color:#000;font-weight:700;font-size:14px;'
+            f'text-decoration:none;padding:12px 22px;border-radius:10px">View live dashboard &rarr;</a>'
+            f'<div style="color:{_MUTED};font-size:11px;margin-top:7px">Updated after each weekday run</div></td></tr>')
+
+
+def render_email(payload, body="", url=""):
+    mode, title = payload.get("mode", "update"), payload.get("title", "Trade mailer")
+    generated, order_from = payload.get("generated", ""), payload.get("order_from")
+    mbg = GREEN if mode == "morning" else (RED if mode == "evening" else _WHITE)
+    header = (f'<tr><td style="padding:2px 2px 18px">'
+              f'<table role="presentation" width="100%"><tr>'
+              f'<td style="font-size:18px;font-weight:650;color:{_WHITE}">'
+              f'<span style="background:{mbg};color:#000;font-size:10px;font-weight:800;padding:3px 9px;'
+              f'border-radius:20px;letter-spacing:1px;text-transform:uppercase">{_e(mode)}</span>&nbsp;&nbsp;'
+              f'{_e(title)}</td>'
+              f'<td align="right" style="color:{_MUTED};font-size:12px;white-space:nowrap">{_e(generated)}</td>'
+              f'</tr></table>'
+              f'<div style="height:1px;background:{_BORDER};margin-top:14px"></div></td></tr>')
+    s = []
+    if payload.get("note"):
+        s.append(_em_panel(f'<div style="color:{_FG};font-size:15px">{_e(payload["note"])}</div>'))
+    if url:
+        s.append(_em_button(url))
+    trades = payload.get("trades") or []
+    if trades:
+        s.append(_em_heading("Trade ideas"))
+        s += [_em_trade(t, order_from) for t in trades]
+    elif mode == "morning" and not payload.get("note"):
+        s.append(_em_panel(f'<div style="color:{_FG};font-size:15px">No stock passed the rules today. '
+                           f'Not trading is the plan.</div>'))
+    if payload.get("watchlist"):
+        s.append(_em_heading("Watchlist — next session"))
+        s.append(_em_watch(payload["watchlist"]))
+    if payload.get("paper_record"):
+        s.append(_em_heading("Paper-trade record"))
+        s.append(_em_pre(None, payload["paper_record"]))
+    if payload.get("backtest"):
+        s.append(_em_heading("Backtest (after charges)"))
+        s.append(_em_pre(None, payload["backtest"]))
+    if payload.get("data_check"):
+        s.append(_em_panel(f'<div style="color:{_MUTED};font-size:12px">{_e(payload["data_check"])}</div>'))
+    if not trades and not payload.get("watchlist") and not payload.get("note") and body:
+        s.append(_em_pre(None, body))
+    footer = (f'<tr><td style="padding:20px 4px 6px;color:{_MUTED};font-size:11px;line-height:1.7;'
+              f'text-align:center">Does not place orders &mdash; you decide and place them yourself.<br>'
+              f'Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 15:10.</td></tr>')
+    return _em_wrap(header + "".join(s) + footer)
