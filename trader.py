@@ -203,7 +203,7 @@ def evening():
     rejected, watch = [], []
     for s, f in rank(daily, day, rejected)[:8]:
         score, heads = news(config.UNIVERSE[s])
-        watch.append({"s": s, "f": f, "score": score, "heads": heads})
+        watch.append({"s": s, "f": f, "score": score, "heads": heads, "name": config.UNIVERSE[s]})
         lines.append(f"{f['side']:4} {s:11} close {f['prev_close']:,.1f} | vs Nifty 20d {f['rel_pct']:+.1f}% "
                      f"| volume {f['vol_ratio']:.1f}x | news score {score}")
         lines += [f"      - {t}\n        {link}" for t, link in heads]
@@ -255,7 +255,8 @@ def morning(wait):
     for t, score, heads in trades:
         buy = t["side"] == "BUY"
         limit = to_tick(t["entry"] + (1 if buy else -1) * 0.25 * abs(t["entry"] - t["stop"]))
-        cards.append({"t": t, "score": score, "heads": heads, "limit": limit})
+        cards.append({"t": t, "score": score, "heads": heads, "limit": limit,
+                      "name": config.UNIVERSE.get(t["symbol"], t["symbol"])})
     payload = {"mode": "morning", "data_check": data_line, "trades": cards,
                "order_from": ampm(of), "entry_until": ampm(ENTRY_UNTIL), "square_off": ampm(SQUARE_OFF)}
     send(f"{len(trades)} trade idea(s)", format_trades(trades, of) + "\n\n" + data_line, payload)

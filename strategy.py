@@ -96,7 +96,8 @@ def plan_trade(symbol, feat, opening):
         return None  # after costs the reward is too small for the risk taken
     return dict(symbol=symbol, side=side, entry=entry, stop=stop, target=target, qty=qty,
                 amount=qty * entry, profit=profit, loss=loss, breakeven=loss / (loss + profit),
-                atr_pct=atr / entry * 100, **{
+                atr_pct=atr / entry * 100, day_open=float(opening.Open.iloc[0]),
+                prev_close=feat["prev_close"], gap_pct=gap * 100, **{
                     k: feat[k] for k in ("score", "rel_pct", "vol_ratio")})
 
 

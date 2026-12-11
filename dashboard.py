@@ -1,10 +1,11 @@
 """Builds the web dashboard (index.html) AND the structured HTML email body.
 
 No external libraries, no JS, no network -- just string building.
-Design system lives in DESIGN.md; tokens below mirror it. Palette: black / white /
-green / red. The web page is a tight, token-based responsive layout; the email uses
-inline-styled tables so it renders in Gmail/Outlook. Trade cards are beginner-first:
-a plain lead line + a UP/DOWN chip, then Timing / Prices / Money.
+Design system lives in DESIGN.md. Palette: black / white / green / red. The web page
+is a tight, token-based responsive layout; the watchlist table reflows to stacked rows
+on phones (no horizontal scroll). The email uses inline-styled tables for Gmail/Outlook.
+Trade cards are beginner-first: full company name, UP/DOWN chip, plain lead line, then
+Today / Timing / Prices / Money, plus a short discipline checklist.
 """
 import html
 from pathlib import Path
@@ -28,8 +29,7 @@ font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-s
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--s4) var(--s7)}
 header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--s2) var(--s3);flex-wrap:wrap;
 padding:var(--s3) 0;margin-bottom:var(--s5);background:rgba(10,10,11,.78);
-backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);
-border-bottom:1px solid var(--line)}
+backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:var(--s2);min-width:0}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 3px rgba(22,199,132,.18)}
 h1{font-size:16px;font-weight:600;margin:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -40,6 +40,7 @@ h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;
 margin:var(--s6) 0 var(--s3);display:flex;align-items:center;gap:var(--s3)}
 h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .muted{color:var(--muted)}.pos{color:var(--green)}.neg{color:var(--red)}
+.summary{font-size:13.5px;color:var(--fg);margin:0 2px var(--s3);line-height:1.5}
 .caption{color:var(--muted);font-size:12px;margin:calc(-1 * var(--s1)) 2px var(--s3);line-height:1.5}
 details.guide{border:1px solid var(--line);border-left:2px solid var(--green);background:var(--surface);
 border-radius:var(--r);margin-bottom:var(--s4);overflow:hidden}
@@ -51,9 +52,8 @@ details.guide[open] summary::after{content:"\\2212"}
 .guide-body{padding:0 var(--s4) var(--s4);font-size:12.5px;color:var(--muted);line-height:1.65}
 .guide-body b{color:var(--fg)}
 .guide-body ul{margin:var(--s2) 0 0;padding-left:var(--s4)}.guide-body li{margin:var(--s1) 0}
-.guide-body dt{color:var(--fg);font-weight:600;margin-top:var(--s3)}
-.guide-body dd{margin:2px 0 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:var(--s3)}
+.guide-body dt{color:var(--fg);font-weight:600;margin-top:var(--s3)}.guide-body dd{margin:2px 0 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:var(--s3)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
 padding:var(--s4);position:relative;overflow:hidden;transition:border-color .15s}
 .card:hover{border-color:var(--line2)}
@@ -62,7 +62,8 @@ padding:var(--s4);position:relative;overflow:hidden;transition:border-color .15s
 .chead{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-bottom:2px}
 .side{font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:5px}
 .side.BUY{background:var(--green);color:#07120d}.side.SELL{background:var(--red);color:#1a0607}
-.sym{font-size:16px;font-weight:600}
+.sym{font-size:15.5px;font-weight:600;line-height:1.2}
+.tkr{font-size:11px;color:var(--faint);font-family:var(--mono);font-weight:500}
 .dir{font-size:11px;font-weight:700;letter-spacing:.04em}
 .dir.up{color:var(--green)}.dir.down{color:var(--red)}
 .tag{font-size:11px;color:var(--faint);margin-bottom:var(--s3)}
@@ -72,19 +73,21 @@ padding:var(--s4);position:relative;overflow:hidden;transition:border-color .15s
 .rows{display:grid;grid-template-columns:1fr auto;gap:5px var(--s3);font-size:13.5px}
 .rows .k{color:var(--muted)}
 .rows .v{text-align:right;font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.check{margin-top:var(--s3);padding:var(--s2) var(--s3);background:var(--surface2);border-left:2px solid var(--green);
+border-radius:6px;font-size:11.5px;color:var(--muted);line-height:1.55}.check b{color:var(--fg)}
 .why{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
 .news{margin:var(--s2) 0 0;padding:0;list-style:none;font-size:12px}
 .news li{margin:5px 0;padding-left:var(--s3);position:relative}
 .news li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:var(--faint)}
 .news a{color:var(--green);text-decoration:none}.news a:hover{text-decoration:underline}
-.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px}
-th,td{padding:10px var(--s3);border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:10px var(--s3);border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:top}
 tbody tr:last-child td{border-bottom:0}
 tbody tr:hover td{background:rgba(255,255,255,.02)}
-th{position:sticky;top:0;background:var(--surface);color:var(--muted);font-weight:600;
-text-transform:uppercase;font-size:10.5px;letter-spacing:.08em}
+th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:10.5px;letter-spacing:.08em}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td:nth-child(2){white-space:normal}
 td .v,td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .panel a{color:var(--green);text-decoration:none}
 pre{margin:0;padding:var(--s4);overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.5;
@@ -92,6 +95,17 @@ color:#d6d6db;-webkit-overflow-scrolling:touch}
 .note{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:var(--s5);font-size:14.5px}
 footer{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--line);
 color:var(--faint);font-size:11.5px;line-height:1.7;text-align:center}
+@media(max-width:620px){
+.wrap{padding:0 var(--s3) var(--s7)}
+table,tbody,tr,td{display:block;width:100%}
+thead{display:none}
+tbody tr{padding:var(--s3) var(--s4)}
+tbody td{display:flex;justify-content:space-between;gap:var(--s3);padding:3px 0;border:0;white-space:normal;text-align:right}
+tbody td::before{content:attr(data-label);color:var(--muted);font-weight:600;font-size:11px;
+text-transform:uppercase;letter-spacing:.04em;text-align:left}
+tbody td:nth-child(2){display:block;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:var(--s2);margin-bottom:var(--s1)}
+tbody td:nth-child(2)::before{display:none}
+}
 """
 
 _GUIDE = (
@@ -100,10 +114,12 @@ _GUIDE = (
     'Each trade idea is one bet for <b>today only</b> (intraday). '
     '<b>BUY = the tool expects the price to go UP</b>; <b>SELL = expects it to go DOWN</b>.'
     '<ul>'
-    '<li>Place the order only inside the <b>Timing</b> window, then set the <b>Stop loss</b> and <b>Target</b> at once.</li>'
+    '<li>The full company name is shown so you pick the right stock.</li>'
+    '<li>Enter only inside the <b>Timing</b> window (a start and end time), then set the '
+    '<b>Stop loss</b> and <b>Target</b> at once.</li>'
     '<li><b>Max loss</b> is the most you lose if it goes wrong — never risk money you cannot afford.</li>'
-    '<li>If nothing is hit, you close the position by <b>3:10 PM</b>.</li>'
-    '<li>You are in <b>practice mode</b>: track these on paper first. Use real money only once your '
+    '<li>If nothing is hit, close the position by <b>3:10 PM</b>.</li>'
+    '<li>You are in <b>practice mode</b>: paper-trade first; real money only once the '
     '<b>Paper-trade record</b> below is clearly positive.</li>'
     '</ul></div></details>'
 )
@@ -111,12 +127,14 @@ _GUIDE = (
 _GLOSSARY = (
     '<details class="guide"><summary>Glossary — trading words in plain English</summary>'
     '<div class="guide-body"><dl>'
+    "<dt>Today's open</dt><dd>The price when the market opened at 9:15 AM today.</dd>"
+    '<dt>Gap</dt><dd>How far the open is from yesterday\'s close (up or down).</dd>'
     '<dt>Intraday / MIS</dt><dd>Buy and sell on the same day; nothing is held overnight.</dd>'
     '<dt>Trigger</dt><dd>The price at which your order becomes active.</dd>'
-    '<dt>Stop loss</dt><dd>An automatic exit that caps your loss if the price goes the wrong way.</dd>'
+    '<dt>Stop loss</dt><dd>An automatic exit that caps your loss if price goes the wrong way.</dd>'
     '<dt>Target</dt><dd>The price where you book your profit.</dd>'
     '<dt>Short / SELL</dt><dd>Betting the price falls: you sell first and buy back later, lower.</dd>'
-    '<dt>Reward : risk</dt><dd>How much you can make versus how much you can lose on the trade.</dd>'
+    '<dt>Reward : risk</dt><dd>How much you can make versus how much you can lose.</dd>'
     '<dt>Break-even win%</dt><dd>How often you must be right just to not lose money, after costs.</dd>'
     '</dl></div></details>'
 )
@@ -144,12 +162,15 @@ def _headlines(heads):
 
 
 def _block(label, rows):
+    if not rows:
+        return ""
     r = "".join(f'<span class="k">{_e(k)}</span><span class="v">{v}</span>' for k, v in rows)
     return f'<div class="block"><div class="blabel">{label}</div><div class="rows">{r}</div></div>'
 
 
 def _trade_card(entry, timing):
     t, score = entry["t"], entry.get("score")
+    name = entry.get("name", t["symbol"])
     side, buy = t["side"], t["side"] == "BUY"
     order_from, entry_until, square_off = timing
     dir_chip = (f'<span class="dir up">{UP} UP</span>' if buy else f'<span class="dir down">{DOWN} DOWN</span>')
@@ -159,8 +180,15 @@ def _trade_card(entry, timing):
     lead = (f'{"Buy" if buy else "Sell (short)"} if the price {"rises" if buy else "falls"} to '
             f'{RUPEE}{t["entry"]:,.2f}. Book profit at {RUPEE}{t["target"]:,.2f}, or cut the loss at '
             f'{RUPEE}{t["stop"]:,.2f}.')
-    timing_rows = [("Place order", f"{order_from} &ndash; {entry_until}"),
-                   ("Hold for", "Same day (intraday)"), ("Exit by", square_off)]
+    today_rows = []
+    if t.get("day_open"):
+        today_rows.append(("Today's open", f"{RUPEE}{t['day_open']:,.2f}"))
+    if t.get("prev_close"):
+        today_rows.append(("Prev close", f"{RUPEE}{t['prev_close']:,.2f}"))
+    if t.get("gap_pct") is not None:
+        today_rows.append(("Gap from close", _signed(t["gap_pct"])))
+    timing_rows = [("Enter between", f"{order_from} &ndash; {entry_until}"),
+                   ("Hold", "Same day (intraday)"), ("Exit by (end)", square_off)]
     price_rows = [(("Buy" if buy else "Sell") + " trigger", f"{RUPEE}{t['entry']:,.2f}")]
     if entry.get("limit"):
         price_rows.append(("Order limit", f"{RUPEE}{entry['limit']:,.2f}"))
@@ -169,6 +197,8 @@ def _trade_card(entry, timing):
     money_rows = [("Quantity", f"{t['qty']} shares"), ("Amount", f"{RUPEE}{t['amount']:,.0f}"),
                   ("Max gain", f'<span class="pos">+{RUPEE}{t["profit"]:,.0f}</span>'),
                   ("Max loss", f'<span class="neg">&minus;{RUPEE}{t["loss"]:,.0f}</span>')]
+    check = (f'<div class="check">After you enter: immediately set the <b>Stop loss</b> and <b>Target</b>, '
+             f'then <b>exit by {square_off}</b> if neither is hit.</div>')
     why = (f"Risk {RUPEE}{t['loss']:,.0f} to make {RUPEE}{t['profit']:,.0f} &middot; reward:risk {rr:.1f}:1 "
            f"&middot; break-even win {t['breakeven']:.0%} &middot; vs Nifty 20d {t['rel_pct']:+.1f}% "
            f"&middot; vol {t['vol_ratio']:.1f}x &middot; range {t['atr_pct']:.1f}%")
@@ -177,10 +207,11 @@ def _trade_card(entry, timing):
     why += f" &middot; news {score}"
     return (f'<div class="card {side}">'
             f'<div class="chead"><span class="side {side}">{side}</span>'
-            f'<span class="sym">{_e(t["symbol"])}</span>{dir_chip}</div>'
+            f'<span class="sym">{_e(name)}</span><span class="tkr">{_e(t["symbol"])}</span>{dir_chip}</div>'
             f'<div class="tag">intraday &middot; MIS &middot; equity</div>'
             f'<p class="lead">{lead}</p>'
-            f'{_block("Timing", timing_rows)}{_block("Prices", price_rows)}{_block("Money", money_rows)}'
+            f'{_block("Today", today_rows)}{_block("Timing", timing_rows)}'
+            f'{_block("Prices", price_rows)}{_block("Money", money_rows)}{check}'
             f'<div class="why">{why}</div>{_headlines(entry.get("heads"))}</div>')
 
 
@@ -188,20 +219,36 @@ def _watch_table(watchlist):
     body = []
     for w in watchlist:
         s, f, news, heads = w["s"], w["f"], w.get("score"), w.get("heads") or []
+        name = w.get("name", s)
         hh = ""
         if heads:
             title, link = heads[0][0], (heads[0][1] if len(heads[0]) > 1 else "")
             hh = (f'<br><a href="{_e(link)}" target="_blank" rel="noopener" style="font-size:12px">{_e(title)}</a>'
                   if link else f'<br><span class="muted" style="font-size:12px">{_e(title)}</span>')
-        dirlabel = (f'<span class="dir up">{UP}</span>' if f["side"] == "BUY" else f'<span class="dir down">{DOWN}</span>')
+        dirlabel = (f'<span class="dir up">{UP} UP</span>' if f["side"] == "BUY"
+                    else f'<span class="dir down">{DOWN} DOWN</span>')
         body.append(
-            f'<tr><td><span class="side {f["side"]}" style="font-size:10px">{f["side"]}</span> {dirlabel}</td>'
-            f'<td><b>{_e(s)}</b>{hh}</td><td class="n">{f["prev_close"]:,.1f}</td>'
-            f'<td class="n">{_signed(f["rel_pct"])}</td><td class="n">{f["vol_ratio"]:.1f}x</td>'
-            f'<td class="n">{_e(news)}</td></tr>')
-    return ('<div class="panel"><table><thead><tr><th>Side</th><th>Stock</th><th>Close</th>'
+            f'<tr><td data-label="Bet"><span class="side {f["side"]}" style="font-size:10px">{f["side"]}</span> {dirlabel}</td>'
+            f'<td data-label="Stock"><b>{_e(name)}</b> <span class="tkr">{_e(s)}</span>{hh}</td>'
+            f'<td data-label="Prev close" class="n">{RUPEE}{f["prev_close"]:,.1f}</td>'
+            f'<td data-label="vs Nifty 20d" class="n">{_signed(f["rel_pct"])}</td>'
+            f'<td data-label="Volume" class="n">{f["vol_ratio"]:.1f}x</td>'
+            f'<td data-label="News" class="n">{_e(news)}</td></tr>')
+    return ('<div class="panel"><table><thead><tr><th>Bet</th><th>Stock</th><th>Prev close</th>'
             '<th>vs Nifty 20d</th><th>Volume</th><th>News</th></tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>')
+
+
+def _summary(trades):
+    up = sum(1 for e in trades if e["t"]["side"] == "BUY")
+    down = len(trades) - up
+    bits = []
+    if up:
+        bits.append(f'<span class="pos">{up} UP</span>')
+    if down:
+        bits.append(f'<span class="neg">{down} DOWN</span>')
+    return (f'<p class="summary"><b>{len(trades)} idea{"s" if len(trades) != 1 else ""} today</b>'
+            f'{" &mdash; " + ", ".join(bits) if bits else ""}. Each is intraday &mdash; closed by 3:10 PM.</p>')
 
 
 def render(payload):
@@ -215,14 +262,15 @@ def render(payload):
     trades = payload.get("trades") or []
     if trades:
         parts.append("<h2>Trade ideas</h2>")
+        parts.append(_summary(trades))
         parts.append(f'<div class="cards">{"".join(_trade_card(t, timing) for t in trades)}</div>')
     elif mode == "morning" and not payload.get("note"):
         parts.append('<div class="note">No stock passed the rules today. Not trading is the plan.</div>')
     if payload.get("watchlist"):
         parts.append("<h2>Watchlist &mdash; next session</h2>")
         parts.append('<p class="caption">Shortlist for tomorrow (not trades yet). '
-                     f'{UP} = expected up, {DOWN} = expected down. Full ideas with entry, stop and target '
-                     'arrive in the 9:30 AM mail.</p>')
+                     f'{UP} UP = expected to rise, {DOWN} DOWN = expected to fall. Full ideas with entry, stop '
+                     'and target arrive in the 9:30 AM mail.</p>')
         parts.append(_watch_table(payload["watchlist"]))
     if payload.get("paper_record"):
         parts.append("<h2>Paper-trade record</h2>")
@@ -297,6 +345,7 @@ def _em_sub(label, kv):
 
 def _em_trade(entry, timing):
     t, score = entry["t"], entry.get("score")
+    name = entry.get("name", t["symbol"])
     side, buy = t["side"], t["side"] == "BUY"
     order_from, entry_until, square_off = timing
     accent = GREEN if buy else RED
@@ -307,13 +356,20 @@ def _em_trade(entry, timing):
     rr = t["profit"] / t["loss"] if t.get("loss") else 0
     head = (f'<span style="background:{accent};color:#000;font-size:11px;font-weight:800;'
             f'padding:3px 9px;border-radius:5px;letter-spacing:.5px">{side}</span> '
-            f'<span style="color:{_WHITE};font-size:17px;font-weight:600">{_e(t["symbol"])}</span> {dir_txt} '
-            f'<span style="color:{_MUTED};font-size:12px">intraday / MIS</span>')
+            f'<span style="color:{_WHITE};font-size:16px;font-weight:600">{_e(name)}</span> '
+            f'<span style="color:{_MUTED};font-size:12px">{_e(t["symbol"])}</span> {dir_txt}')
     lead = (f'<div style="color:#d2d2d8;font-size:13px;line-height:1.5;margin:11px 0 2px">'
             f'{"Buy" if buy else "Sell (short)"} if the price {"rises" if buy else "falls"} to '
             f'Rs {t["entry"]:,.2f}. Book profit at Rs {t["target"]:,.2f}, or cut the loss at Rs {t["stop"]:,.2f}.</div>')
-    timing_kv = _em_kv([("Place order", f"{order_from} &ndash; {entry_until}", None),
-                        ("Hold for", "Same day (intraday)", None), ("Exit by", square_off, None)])
+    today = []
+    if t.get("day_open"):
+        today.append(("Today's open", f"Rs {t['day_open']:,.2f}", None))
+    if t.get("prev_close"):
+        today.append(("Prev close", f"Rs {t['prev_close']:,.2f}", None))
+    if t.get("gap_pct") is not None:
+        today.append(("Gap from close", f"{t['gap_pct']:+.1f}%", GREEN if t["gap_pct"] >= 0 else RED))
+    timing_kv = _em_kv([("Enter between", f"{order_from} &ndash; {entry_until}", None),
+                        ("Hold", "Same day (intraday)", None), ("Exit by (end)", square_off, None)])
     prices = [((("Buy" if buy else "Sell") + " trigger"), f"Rs {t['entry']:,.2f}", None)]
     if entry.get("limit"):
         prices.append(("Order limit", f"Rs {entry['limit']:,.2f}", None))
@@ -321,6 +377,11 @@ def _em_trade(entry, timing):
                ("Target", f"Rs {t['target']:,.2f} ({tgt_mv:+.1f}%)", GREEN)]
     money_kv = _em_kv([("Quantity", f"{t['qty']} shares", None), ("Amount", f"Rs {t['amount']:,.0f}", None),
                        ("Max gain", f"+Rs {t['profit']:,.0f}", GREEN), ("Max loss", f"&minus;Rs {t['loss']:,.0f}", RED)])
+    check = (f'<div style="margin-top:12px;padding:9px 11px;background:#0f0f12;border-left:2px solid {GREEN};'
+             f'border-radius:6px;color:{_MUTED};font-size:11.5px;line-height:1.5">After you enter: set the '
+             f'<b style="color:{_FG}">Stop loss</b> and <b style="color:{_FG}">Target</b> at once, then '
+             f'<b style="color:{_FG}">exit by {square_off}</b>.</div>')
+    today_block = _em_sub("Today", _em_kv(today)) if today else ""
     why = (f"Risk Rs {t['loss']:,.0f} to make Rs {t['profit']:,.0f} &middot; reward:risk {rr:.1f}:1 &middot; "
            f"break-even win {t['breakeven']:.0%} &middot; vs Nifty {t['rel_pct']:+.1f}% &middot; vol {t['vol_ratio']:.1f}x")
     news = ""
@@ -329,8 +390,8 @@ def _em_trade(entry, timing):
         news += (f'<div style="margin-top:6px;font-size:12px">&bull; '
                  + (f'<a href="{_e(link)}" style="color:{GREEN};text-decoration:none">{_e(title)}</a>'
                     if link else f'<span style="color:{_MUTED}">{_e(title)}</span>') + "</div>")
-    inner = (f'<div style="margin-bottom:2px">{head}</div>{lead}'
-             f'{_em_sub("Timing", timing_kv)}{_em_sub("Prices", _em_kv(prices))}{_em_sub("Money", money_kv)}'
+    inner = (f'<div style="margin-bottom:2px">{head}</div>{lead}{today_block}'
+             f'{_em_sub("Timing", timing_kv)}{_em_sub("Prices", _em_kv(prices))}{_em_sub("Money", money_kv)}{check}'
              f'<div style="border-top:1px solid {_BORDER};margin-top:13px;padding-top:10px;'
              f'color:{_MUTED};font-size:12px;line-height:1.6">{why}{news}</div>')
     return _em_panel(inner, accent)
@@ -338,14 +399,13 @@ def _em_trade(entry, timing):
 
 def _em_watch(watchlist):
     head = (f'<tr style="color:{_MUTED};font-size:11px;text-transform:uppercase;letter-spacing:.5px">'
-            f'<td style="padding:6px 8px">Side</td><td style="padding:6px 8px">Stock</td>'
+            f'<td style="padding:6px 8px">Bet</td><td style="padding:6px 8px">Stock</td>'
             f'<td align="right" style="padding:6px 8px">Close</td>'
             f'<td align="right" style="padding:6px 8px">vs Nifty</td>'
-            f'<td align="right" style="padding:6px 8px">Vol</td>'
-            f'<td align="right" style="padding:6px 8px">News</td></tr>')
+            f'<td align="right" style="padding:6px 8px">Vol</td></tr>')
     rows = []
     for w in watchlist:
-        s, f, news = w["s"], w["f"], w.get("score")
+        s, f, name = w["s"], w["f"], w.get("name", w["s"])
         col = GREEN if f["rel_pct"] >= 0 else RED
         sc = GREEN if f["side"] == "BUY" else RED
         arrow = UP if f["side"] == "BUY" else DOWN
@@ -354,11 +414,11 @@ def _em_watch(watchlist):
             f'<td style="padding:9px 8px"><span style="background:{sc};color:#000;font-size:10px;'
             f'font-weight:800;padding:2px 7px;border-radius:4px">{f["side"]}</span> '
             f'<span style="color:{sc};font-size:11px">{arrow}</span></td>'
-            f'<td style="padding:9px 8px;color:{_WHITE};font-weight:600">{_e(s)}</td>'
+            f'<td style="padding:9px 8px;color:{_WHITE};font-weight:600">{_e(name)}<br>'
+            f'<span style="color:{_MUTED};font-size:11px;font-weight:400">{_e(s)}</span></td>'
             f'<td align="right" style="padding:9px 8px;color:{_FG}">{f["prev_close"]:,.1f}</td>'
             f'<td align="right" style="padding:9px 8px;color:{col}">{f["rel_pct"]:+.1f}%</td>'
-            f'<td align="right" style="padding:9px 8px;color:{_FG}">{f["vol_ratio"]:.1f}x</td>'
-            f'<td align="right" style="padding:9px 8px;color:{_FG}">{_e(news)}</td></tr>')
+            f'<td align="right" style="padding:9px 8px;color:{_FG}">{f["vol_ratio"]:.1f}x</td></tr>')
     table = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
              f'style="font-size:13px">{head}{"".join(rows)}</table>')
     return _em_panel(table)
@@ -410,10 +470,12 @@ def render_email(payload, body="", url=""):
         s.append(_em_button(url))
     trades = payload.get("trades") or []
     if trades:
+        up = sum(1 for e in trades if e["t"]["side"] == "BUY")
         s.append(_em_heading("Trade ideas"))
-        s.append(_em_caption(f'<b style="color:{GREEN}">BUY = bet UP</b> &nbsp; '
-                             f'<b style="color:{RED}">SELL = bet DOWN</b>. Place the order in the Timing window, '
-                             f'set stop loss and target at once, exit by {timing[2]}.'))
+        s.append(_em_caption(f'<b style="color:{_FG}">{len(trades)} today</b> &mdash; '
+                             f'<span style="color:{GREEN}">{up} UP</span>, '
+                             f'<span style="color:{RED}">{len(trades) - up} DOWN</span>. '
+                             f'Enter in the Timing window, set stop loss + target at once, exit by {timing[2]}.'))
         s += [_em_trade(t, timing) for t in trades]
     elif mode == "morning" and not payload.get("note"):
         s.append(_em_panel(f'<div style="color:{_FG};font-size:15px">No stock passed the rules today. '
