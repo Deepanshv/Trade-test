@@ -10,6 +10,7 @@ import config
 import datacheck
 import journal
 import dashboard
+import montecarlo
 from strategy import daily_features, select, simulate, after_open, to_tick, ENTRY_UNTIL, SQUARE_OFF
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -223,7 +224,7 @@ def morning(wait):
     if now().time() > time(10, 15):
         return send("No trades: scan ran too late", f"It ran at {now():%H:%M} IST. Setups are stale.")
     while True:
-        intra = download("5m", "1mo")
+        intra = download("5m", "60d")  # 60d gives the Monte-Carlo a proper pool of sessions
         idx = intra.get(config.INDEX)
         if idx is not None and ((idx.index.date == today) & (idx.index.time >= after_open(config.RANGE_MINUTES))).any():
             break
@@ -255,8 +256,14 @@ def morning(wait):
     for t, score, heads in trades:
         buy = t["side"] == "BUY"
         limit = to_tick(t["entry"] + (1 if buy else -1) * 0.25 * abs(t["entry"] - t["stop"]))
-        cards.append({"t": t, "score": score, "heads": heads, "limit": limit,
-                      "name": config.UNIVERSE.get(t["symbol"], t["symbol"])})
+        card = {"t": t, "score": score, "heads": heads, "limit": limit,
+                "name": config.UNIVERSE.get(t["symbol"], t["symbol"])}
+        if config.MONTE_CARLO:
+            try:
+                card["odds"] = montecarlo.analyze(t, intra.get(t["symbol"]), today)
+            except Exception as e:
+                print("odds skipped for", t["symbol"], type(e).__name__, e)
+        cards.append(card)
     payload = {"mode": "morning", "data_check": data_line, "trades": cards,
                "order_from": ampm(of), "entry_until": ampm(ENTRY_UNTIL), "square_off": ampm(SQUARE_OFF)}
     send(f"{len(trades)} trade idea(s)", format_trades(trades, of) + "\n\n" + data_line, payload)

@@ -75,6 +75,8 @@ padding:var(--s4);position:relative;overflow:hidden;transition:border-color .15s
 .rows .v{text-align:right;font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
 .check{margin-top:var(--s3);padding:var(--s2) var(--s3);background:var(--surface2);border-left:2px solid var(--green);
 border-radius:6px;font-size:11.5px;color:var(--muted);line-height:1.55}.check b{color:var(--fg)}
+.verdict{margin-top:var(--s2);font-size:12px;color:var(--fg);font-weight:600}
+.verdict span{color:var(--muted);font-weight:400}
 .why{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.6}
 .news{margin:var(--s2) 0 0;padding:0;list-style:none;font-size:12px}
 .news li{margin:5px 0;padding-left:var(--s3);position:relative}
@@ -136,6 +138,11 @@ _GLOSSARY = (
     '<dt>Short / SELL</dt><dd>Betting the price falls: you sell first and buy back later, lower.</dd>'
     '<dt>Reward : risk</dt><dd>How much you can make versus how much you can lose.</dd>'
     '<dt>Break-even win%</dt><dd>How often you must be right just to not lose money, after costs.</dd>'
+    '<dt>Odds / replays</dt><dd>The rest of the day is replayed thousands of times using this stock\'s own '
+    'recent 5-minute moves, to estimate how often the target comes before the stop. A reality check from the '
+    'past, never a promise.</dd>'
+    '<dt>Average R</dt><dd>Average result in units of risk: +1 R means you made what you risked, &minus;1 R '
+    'means you lost it. Near zero means roughly a coin flip.</dd>'
     '</dl></div></details>'
 )
 
@@ -199,6 +206,18 @@ def _trade_card(entry, timing):
                   ("Max loss", f'<span class="neg">&minus;{RUPEE}{t["loss"]:,.0f}</span>')]
     check = (f'<div class="check">After you enter: immediately set the <b>Stop loss</b> and <b>Target</b>, '
              f'then <b>exit by {square_off}</b> if neither is hit.</div>')
+    odds = entry.get("odds")
+    odds_html = ""
+    if odds:
+        h = odds["hist"]
+        odds_html = _block(f"Odds &middot; {odds['replays']:,} replays", [
+            ("Target first", f'<span class="pos">{odds["target"]:.0f}%</span>'),
+            ("Stop first", f'<span class="neg">{odds["stop"]:.0f}%</span>'),
+            ("Neither by close", f'{odds["neither"]:.0f}%'),
+            ("Average R", f'{odds["avg_r"]:+.2f}')])
+        odds_html += (f'<div class="verdict">{_e(odds["verdict"])}'
+                      f'<span> &middot; real history: {h["target"]}/{h["n"]} hit target, '
+                      f'{h["stop"]}/{h["n"]} hit stop over the last {odds["sessions"]} days</span></div>')
     why = (f"Risk {RUPEE}{t['loss']:,.0f} to make {RUPEE}{t['profit']:,.0f} &middot; reward:risk {rr:.1f}:1 "
            f"&middot; break-even win {t['breakeven']:.0%} &middot; vs Nifty 20d {t['rel_pct']:+.1f}% "
            f"&middot; vol {t['vol_ratio']:.1f}x &middot; range {t['atr_pct']:.1f}%")
@@ -211,7 +230,7 @@ def _trade_card(entry, timing):
             f'<div class="tag">intraday &middot; MIS &middot; equity</div>'
             f'<p class="lead">{lead}</p>'
             f'{_block("Today", today_rows)}{_block("Timing", timing_rows)}'
-            f'{_block("Prices", price_rows)}{_block("Money", money_rows)}{check}'
+            f'{_block("Prices", price_rows)}{_block("Money", money_rows)}{odds_html}{check}'
             f'<div class="why">{why}</div>{_headlines(entry.get("heads"))}</div>')
 
 
@@ -382,6 +401,15 @@ def _em_trade(entry, timing):
              f'<b style="color:{_FG}">Stop loss</b> and <b style="color:{_FG}">Target</b> at once, then '
              f'<b style="color:{_FG}">exit by {square_off}</b>.</div>')
     today_block = _em_sub("Today", _em_kv(today)) if today else ""
+    odds, odds_block = entry.get("odds"), ""
+    if odds:
+        h = odds["hist"]
+        odds_block = _em_sub(f"Odds &middot; {odds['replays']:,} replays", _em_kv([
+            ("Target first", f"{odds['target']:.0f}%", GREEN), ("Stop first", f"{odds['stop']:.0f}%", RED),
+            ("Neither by close", f"{odds['neither']:.0f}%", None), ("Average R", f"{odds['avg_r']:+.2f}", None)]))
+        odds_block += (f'<div style="margin-top:6px;font-size:12px;color:{_FG};font-weight:600">{_e(odds["verdict"])}'
+                       f'<span style="color:{_MUTED};font-weight:400"> &middot; history {h["target"]}/{h["n"]} target, '
+                       f'{h["stop"]}/{h["n"]} stop over {odds["sessions"]} days</span></div>')
     why = (f"Risk Rs {t['loss']:,.0f} to make Rs {t['profit']:,.0f} &middot; reward:risk {rr:.1f}:1 &middot; "
            f"break-even win {t['breakeven']:.0%} &middot; vs Nifty {t['rel_pct']:+.1f}% &middot; vol {t['vol_ratio']:.1f}x")
     news = ""
@@ -391,7 +419,8 @@ def _em_trade(entry, timing):
                  + (f'<a href="{_e(link)}" style="color:{GREEN};text-decoration:none">{_e(title)}</a>'
                     if link else f'<span style="color:{_MUTED}">{_e(title)}</span>') + "</div>")
     inner = (f'<div style="margin-bottom:2px">{head}</div>{lead}{today_block}'
-             f'{_em_sub("Timing", timing_kv)}{_em_sub("Prices", _em_kv(prices))}{_em_sub("Money", money_kv)}{check}'
+             f'{_em_sub("Timing", timing_kv)}{_em_sub("Prices", _em_kv(prices))}{_em_sub("Money", money_kv)}'
+             f'{odds_block}{check}'
              f'<div style="border-top:1px solid {_BORDER};margin-top:13px;padding-top:10px;'
              f'color:{_MUTED};font-size:12px;line-height:1.6">{why}{news}</div>')
     return _em_panel(inner, accent)

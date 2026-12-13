@@ -21,6 +21,10 @@ MAX_GAP_PCT = 2.0         # skip stocks that open further than this from yesterd
 STOP_ATR_MULT = 0.5       # stop distance is capped at this fraction of ATR (higher = wider stop)
 EXIT_MODE = "target"      # "target" = fixed REWARD_RISK target; "trail" = breakeven-then-trail, let winners run
 MIN_NET_RR = 0.0          # reject a trade if its reward:risk AFTER costs is below this (0 = off)
+MONTE_CARLO = True        # attach per-idea odds (the "time machine": replay + real history)
+MC_REPLAYS = 4000         # simulated sessions per idea (more = steadier, slower)
+MC_SEED = 19              # fixed, so the odds are reproducible
+MC_WINDOW = 2             # resample bars within +/- this many 5-minute slots of the same time
 
 # Large, liquid NSE stocks (Yahoo symbols). Edit freely.
 UNIVERSE = {

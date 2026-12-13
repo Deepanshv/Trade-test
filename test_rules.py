@@ -85,5 +85,25 @@ assert trader.order_time(datetime(2026, 12, 10, 9, 46, 40)) == time(9, 50)
 config.MIN_NIFTY_MOVE = 0.5
 assert strategy.select(ranked, market, day) == []   # Nifty barely moved
 config.MIN_NIFTY_MOVE = 0.0
+
+# --- Monte-Carlo odds (the "time machine") ---
+import numpy as _np
+import montecarlo
+_rng = _np.random.default_rng(19)
+_frames = []
+for _d in range(1, 23):                               # 22 synthetic 5-minute sessions
+    _idx = pd.date_range(f"2026-11-{_d:02d} 09:15", periods=72, freq="5min", tz="Asia/Kolkata")
+    _px = 1000 * _np.exp(_np.cumsum(_rng.normal(0, 0.002, len(_idx))))
+    _hi = _px * (1 + _np.abs(_rng.normal(0, 0.001, len(_idx))))
+    _lo = _px * (1 - _np.abs(_rng.normal(0, 0.001, len(_idx))))
+    _frames.append(pd.DataFrame({"Open": _px, "High": _hi, "Low": _lo, "Close": _px, "Volume": 1000}, index=_idx))
+_bars = pd.concat(_frames)
+_od = montecarlo.analyze(dict(side="BUY", entry=1000.0, stop=994.0, target=1009.0),
+                         _bars, datetime(2026, 11, 23).date(), replays=800, seed=19)
+assert _od and 99.9 <= _od["target"] + _od["stop"] + _od["neither"] <= 100.1, _od
+assert _od["hist"]["n"] >= 15 and "verdict" in _od
+assert montecarlo.analyze(dict(side="BUY", entry=1000.0, stop=994.0, target=1009.0),
+                          _bars.tail(300), day, replays=200) is None  # too little history -> no odds
+
 print(trader.format_trades([(t, 1, [("sample headline", "")])]))
 print("\nALL CHECKS PASSED")
