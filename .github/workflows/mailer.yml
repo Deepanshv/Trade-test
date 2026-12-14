@@ -1,7 +1,8 @@
 name: trade-mailer
 on:
   schedule:                      # times are UTC (IST = UTC + 5:30)
-    - cron: "7 3 * * 1-5"        # 08:37 IST, then waits until 09:31
+    # Morning is triggered on time by an external scheduler (cron-job.org) at 09:31 IST,
+    # because GitHub's own cron is often late or skipped. Evening stays on GitHub's cron.
     - cron: "47 15 * * 0-4"      # 21:17 IST Sun-Thu, then waits until 21:30
   workflow_dispatch:
     inputs:

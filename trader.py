@@ -220,16 +220,23 @@ def evening():
 def morning(wait):
     today = now().date()
     if not wait and now().time() < after_open(config.RANGE_MINUTES + 1):
-        return send("Too early", "Run the morning scan after the opening range ends.")
+        return send("Too early", "Run the morning scan after the opening range ends.",
+                    {"mode": "morning", "note": "It's before the opening range has formed. The morning scan "
+                     "runs after 9:31 AM — nothing to do yet."})
     if now().time() > time(10, 15):
-        return send("No trades: scan ran too late", f"It ran at {now():%H:%M} IST. Setups are stale.")
+        return send("No trades: scan ran too late", f"It ran at {now():%H:%M} IST. Setups are stale.",
+                    {"mode": "morning", "note": f"Today's scan ran at {ampm(now().time())}, after the 10:15 AM "
+                     "cut-off, so the setups are stale. No trade today — and that's fine, not trading is a "
+                     "valid outcome. Tomorrow's scan runs at 9:31 AM."})
     while True:
         intra = download("5m", "60d")  # 60d gives the Monte-Carlo a proper pool of sessions
         idx = intra.get(config.INDEX)
         if idx is not None and ((idx.index.date == today) & (idx.index.time >= after_open(config.RANGE_MINUTES))).any():
             break
         if not wait or now().time() >= time(10, 5):
-            return send("No trades: no fresh data", "Market holiday, or the free data feed is delayed.")
+            return send("No trades: no fresh data", "Market holiday, or the free data feed is delayed.",
+                        {"mode": "morning", "note": "No fresh market data yet — a holiday, or the free data "
+                         "feed is delayed. No trade today."})
         clock.sleep(60)
 
     def check_news(symbol, trade):
@@ -248,7 +255,8 @@ def morning(wait):
     daily, rejected = download("1d", "1y"), []
     latest = max(d for d in daily[config.INDEX].index.date if d < today)
     if (today - latest).days > 5:
-        return send("No trades: daily data is old", f"Latest daily data is from {latest}.")
+        return send("No trades: daily data is old", f"Latest daily data is from {latest}.",
+                    {"mode": "morning", "note": f"The daily data is old (latest {latest}). Skipping today to be safe."})
     trades = select(rank(daily, today, rejected), intra, today, check_news)
     sent = now()
     of, data_line = order_time(sent), data_report(rejected)
