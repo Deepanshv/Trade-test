@@ -16,6 +16,12 @@ import config
 from strategy import after_open, SQUARE_OFF
 
 OPEN = time(9, 15)
+TOWARD_STOP = ("Leans toward the stop", "Strongly toward the stop")
+
+
+def toward_stop(odds):
+    """True when the odds verdict leans the wrong way (used to filter ideas)."""
+    return bool(odds) and odds.get("verdict") in TOWARD_STOP
 
 
 def _slot(t):

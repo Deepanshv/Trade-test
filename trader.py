@@ -15,7 +15,8 @@ from strategy import daily_features, select, simulate, after_open, to_tick, ENTR
 
 IST = ZoneInfo("Asia/Kolkata")
 BAD = ("falls", "slumps", "plunge", "probe", "fraud", "raid", "penalty", "downgrade", "loss",
-       "resign", "default", "ban", "weak", "misses", "tumbles", "sinks")
+       "resign", "default", "ban", "weak", "misses", "tumbles", "sinks",
+       "outage", "glitch", "hack", "breach", "disruption", "recall", "lawsuit", "halt")
 GOOD = ("surge", "jumps", "rally", "wins", "order", "upgrade", "profit", "beats", "record",
         "approval", "acquire", "dividend", "buyback", "gains", "soars")
 
@@ -81,7 +82,8 @@ def news(name):
 
 
 RED_FLAGS = ("raid", "fraud", "probe", "sebi order", "sebi notice", "pledge", "default",
-             "auditor resign", "ceo resign", "cfo resign", "scam", "insolvency")
+             "auditor resign", "ceo resign", "cfo resign", "scam", "insolvency",
+             "outage", "glitch", "hack", "breach", "data leak", "disruption", "recall")
 FIXES = {"narrows loss": "gains", "loss narrows": "gains", "narrows losses": "gains",
          "falls less than expected": "beats", "profit falls": "falls", "profit drops": "falls"}
 
@@ -272,10 +274,19 @@ def morning(wait):
             except Exception as e:
                 print("odds skipped for", t["symbol"], type(e).__name__, e)
         cards.append(card)
+    if config.MC_FILTER:                                   # drop ideas the odds lean against
+        kept, skipped = [], []
+        for c in cards:
+            (skipped if montecarlo.toward_stop(c.get("odds")) else kept).append(c)
+        kept.sort(key=lambda c: -((c.get("odds") or {}).get("avg_r", 0.0)))   # best odds first
+        cards = kept
+        if skipped:
+            data_line += "  Low-odds skipped: " + ", ".join(c["name"] for c in skipped) + "."
+    kept = [(c["t"], c["score"], c["heads"]) for c in cards]
     payload = {"mode": "morning", "data_check": data_line, "trades": cards,
                "order_from": ampm(of), "entry_until": ampm(ENTRY_UNTIL), "square_off": ampm(SQUARE_OFF)}
-    send(f"{len(trades)} trade idea(s)", format_trades(trades, of) + "\n\n" + data_line, payload)
-    journal.record([t for t, _, _ in trades], sent)
+    send(f"{len(cards)} trade idea(s)", format_trades(kept, of) + "\n\n" + data_line, payload)
+    journal.record([c["t"] for c in cards], sent)
 
 
 def format_trades(trades, order_from=None):

@@ -261,6 +261,23 @@ class TestNews(Base):
     def test_clean_headline_no_flag(self):
         self.assertIsNone(trader.score_headlines(["Firm wins order"])[1])
 
+    def test_outage_red_flag(self):
+        self.assertEqual(trader.score_headlines(["Kotak outage hits UPI, net banking and ATMs"])[1], "outage")
+
+    def test_outage_scores_negative(self):
+        self.assertLess(trader.score_headlines(["Bank outage disrupts services"])[0], 0)
+
+
+class TestOddsFilter(Base):
+    def test_toward_stop_true(self):
+        self.assertTrue(montecarlo.toward_stop({"verdict": "Strongly toward the stop"}))
+        self.assertTrue(montecarlo.toward_stop({"verdict": "Leans toward the stop"}))
+
+    def test_toward_stop_false(self):
+        self.assertFalse(montecarlo.toward_stop({"verdict": "Close to a coin flip"}))
+        self.assertFalse(montecarlo.toward_stop({"verdict": "Strongly toward the target"}))
+        self.assertFalse(montecarlo.toward_stop(None))      # no odds -> keep the idea
+
 
 class TestTraderHelpers(Base):
     def test_order_time(self):

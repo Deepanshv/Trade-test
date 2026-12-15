@@ -25,6 +25,7 @@ MONTE_CARLO = True        # attach per-idea odds (the "time machine": replay + r
 MC_REPLAYS = 4000         # simulated sessions per idea (more = steadier, slower)
 MC_SEED = 19              # fixed, so the odds are reproducible
 MC_WINDOW = 2             # resample bars within +/- this many 5-minute slots of the same time
+MC_FILTER = True          # hide ideas the odds say lean toward the stop (keep coin-flip or better)
 
 # Large, liquid NSE stocks (Yahoo symbols). Edit freely.
 UNIVERSE = {
