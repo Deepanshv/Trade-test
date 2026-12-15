@@ -362,6 +362,48 @@ class TestDashboard(Base):
         self.assertIn("No stock passed", html)
 
 
+class TestRecords(Base):
+    def setUp(self):
+        super().setUp()
+        import records
+        self.records = records
+        self.dir = Path(tempfile.mkdtemp())
+        records.DIR, records.LOG = self.dir, self.dir / "log.csv"
+
+    def _payload(self, note=None, ideas=True):
+        if not ideas:
+            return {"mode": "morning", "generated": "15 Dec 2026", "note": note}
+        t = strategy.plan_trade("INFY", FEAT, bars(OP))
+        card = {"t": t, "name": "Infosys", "score": 1,
+                "odds": {"verdict": "Close to a coin flip", "target": 40.0, "stop": 35.0, "avg_r": 0.1}}
+        return {"mode": "morning", "generated": "15 Dec 2026", "trades": [card], "data_check": "ok"}
+
+    def test_saves_json_snapshot(self):
+        import json
+        self.records.save(self._payload(), datetime(2026, 12, 15, 9, 35))
+        js = self.dir / "2026-12-15-morning.json"
+        self.assertTrue(js.exists())
+        snap = json.loads(js.read_text())
+        self.assertEqual(snap["ideas"][0]["symbol"], "INFY")
+        self.assertEqual(snap["ideas"][0]["verdict"], "Close to a coin flip")
+
+    def test_writes_log_row(self):
+        self.records.save(self._payload(), datetime(2026, 12, 15, 9, 35))
+        self.assertTrue(self.records.LOG.exists())
+        self.assertEqual(len(pd.read_csv(self.records.LOG)), 1)
+
+    def test_records_no_trade_day(self):
+        self.records.save(self._payload(note="No stock passed today", ideas=False), datetime(2026, 12, 16, 9, 35))
+        row = pd.read_csv(self.records.LOG).iloc[0]
+        self.assertEqual(int(row["ideas"]), 0)
+        self.assertIn("No stock passed", str(row["note"]))
+
+    def test_one_row_per_day_mode(self):
+        self.records.save(self._payload(), datetime(2026, 12, 15, 9, 35))
+        self.records.save(self._payload(), datetime(2026, 12, 15, 9, 40))   # re-run same day
+        self.assertEqual(len(pd.read_csv(self.records.LOG)), 1)
+
+
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromModule(__import__("__main__"))
     result = unittest.TextTestRunner(verbosity=2).run(suite)

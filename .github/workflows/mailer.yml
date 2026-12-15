@@ -46,14 +46,14 @@ jobs:
         run: |
           mkdir -p site
           [ -f site/index.html ] || echo "<h1>trade-mailer</h1><p>Last run produced no page. Check the Actions log.</p>" > site/index.html
-      - name: Save paper-trade record
+      - name: Save paper-trade record and daily archive
         if: always()
         run: |
-          if [ -n "$(git status --porcelain journal.csv)" ]; then
+          git add journal.csv records 2>/dev/null || true
+          if [ -n "$(git status --porcelain journal.csv records)" ]; then
             git config user.name "trade-mailer"
             git config user.email "actions@users.noreply.github.com"
-            git add journal.csv
-            git commit -m "Update paper-trade record"
+            git commit -m "Update paper-trade record and daily archive"
             git pull --rebase
             git push
           fi

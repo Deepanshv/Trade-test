@@ -11,6 +11,7 @@ import datacheck
 import journal
 import dashboard
 import montecarlo
+import records
 from strategy import daily_features, select, simulate, after_open, to_tick, ENTRY_UNTIL, SQUARE_OFF
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -329,6 +330,10 @@ def send(subject, body, payload=None):
         dashboard.write(payload)  # always refresh the page so the link is never stale
     except Exception as e:
         print("dashboard not written:", type(e).__name__, e)
+    try:
+        records.save(payload, now())  # archive this run (ideas/odds, or the no-trade reason)
+    except Exception as e:
+        print("record not saved:", type(e).__name__, e)
     url = os.getenv("DASHBOARD_URL", "").strip()
     if url:
         body += f"\n\n----\nLive dashboard: {url}\n(updated after each weekday run)"
