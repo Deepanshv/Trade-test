@@ -215,9 +215,12 @@ def evening():
     journal.score(intra, now())
     data_line, paper, bt = data_report(rejected), journal.summary(), run_backtest(daily, intra)
     lines += ["", data_line, "", paper, "", bt]
-    send("Evening watchlist", "\n".join(lines),
-         {"mode": "evening", "watchlist": watch, "paper_record": paper,
-          "backtest": bt, "data_check": data_line})
+    epayload = {"mode": "evening", "watchlist": watch, "paper_record": paper,
+                "backtest": bt, "data_check": data_line}
+    disc = journal.discipline(config.COOLOFF_LOSSES)
+    if disc["status"] == "cooloff":
+        epayload["banner"] = disc["message"]
+    send("Evening watchlist", "\n".join(lines), epayload)
 
 
 def morning(wait):
@@ -296,6 +299,9 @@ def morning(wait):
         watch.append({"s": s, "f": f, "score": wscore, "heads": wheads, "name": config.UNIVERSE[s]})
     payload = {"mode": "morning", "data_check": data_line, "trades": cards, "watchlist": watch,
                "order_from": ampm(of), "entry_until": ampm(ENTRY_UNTIL), "square_off": ampm(SQUARE_OFF)}
+    disc = journal.discipline(config.COOLOFF_LOSSES)
+    if disc["status"] == "cooloff":
+        payload["banner"] = disc["message"]
     send(f"{len(cards)} trade idea(s)", format_trades(kept, of) + "\n\n" + data_line, payload)
     journal.record([c["t"] for c in cards], sent)
 

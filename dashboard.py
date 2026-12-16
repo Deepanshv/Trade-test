@@ -97,6 +97,8 @@ td .v,td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
 pre{margin:0;padding:var(--s4);overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.5;
 color:#d6d6db;-webkit-overflow-scrolling:touch}
 .note{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:var(--s5);font-size:14.5px}
+.banner{border:1px solid var(--red);border-left:3px solid var(--red);background:rgba(234,57,67,.08);
+border-radius:var(--r);padding:var(--s3) var(--s4);margin-bottom:var(--s4);font-size:13px;color:var(--fg);line-height:1.6}
 footer{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--line);
 color:var(--faint);font-size:11.5px;line-height:1.7;text-align:center}
 @media(max-width:620px){
@@ -125,6 +127,21 @@ _GUIDE = (
     '<li>If nothing is hit, close the position by <b>3:10 PM</b>.</li>'
     '<li>You are in <b>practice mode</b>: paper-trade first; real money only once the '
     '<b>Paper-trade record</b> below is clearly positive.</li>'
+    '</ul></div></details>'
+)
+
+_RULES = (
+    '<details class="guide"><summary>The rules that separate the 5% (from a pro trader)</summary>'
+    '<div class="guide-body">Most people who trade lose money. A former JPMorgan FX trader says the winners '
+    'differ by <b>discipline</b>, not prediction:'
+    '<ul>'
+    '<li><b>Learn to lose to win.</b> Decide your max loss before every trade; always use a stop.</li>'
+    '<li><b>Never revenge-trade.</b> After a loss, step away — trading again within minutes to "win it back" '
+    'fails ~90% of the time.</li>'
+    '<li><b>Know when to stop.</b> Once you hit your target (or your loss limit) for the day, stop — do not '
+    'give it back.</li>'
+    '<li><b>Trade with the trend until it bends.</b> Do not fight the price with your opinion.</li>'
+    '<li><b>Base hits, not home runs.</b> Aim for small, repeatable gains. Paper-trade and journal first.</li>'
     '</ul></div></details>'
 )
 
@@ -279,7 +296,10 @@ def render(payload):
     generated = payload.get("generated", "")
     timing = (payload.get("order_from", "9:35 AM"), payload.get("entry_until", "11:00 AM"),
               payload.get("square_off", "3:10 PM"))
-    parts = [_GUIDE]
+    parts = []
+    if payload.get("banner"):
+        parts.append(f'<div class="banner">{_e(payload["banner"])}</div>')
+    parts.append(_GUIDE)
     if payload.get("note"):
         parts.append(f'<div class="note">{_e(payload["note"])}</div>')
     trades = payload.get("trades") or []
@@ -316,6 +336,7 @@ def render(payload):
     body = payload.get("body")
     if body and not trades and not payload.get("watchlist"):
         parts.append('<div class="panel"><pre>' + _e(body) + "</pre></div>")
+    parts.append(_RULES)
     parts.append(_GLOSSARY)
     footer = ("Does not place orders &mdash; you decide and place them yourself. "
               "Rule-based ideas, not guarantees. Paper-trade first. Close anything open by 3:10 PM.")
@@ -506,6 +527,9 @@ def render_email(payload, body="", url=""):
               f'</tr></table>'
               f'<div style="height:1px;background:{_BORDER};margin-top:14px"></div></td></tr>')
     s = []
+    if payload.get("banner"):
+        s.append(_em_panel(f'<div style="color:{_FG};font-size:13px;line-height:1.6;font-weight:600">'
+                           f'{_e(payload["banner"])}</div>', RED))
     if payload.get("note"):
         s.append(_em_panel(f'<div style="color:{_FG};font-size:15px">{_e(payload["note"])}</div>'))
     if url:

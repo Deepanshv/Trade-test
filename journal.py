@@ -44,6 +44,27 @@ def profit_factor(results):
     return won / lost if lost else float("inf") if won else 0.0
 
 
+def discipline(cooloff_losses=3):
+    """A 'learn to lose to win' check: count losing paper trades in a row and flag a cool-off.
+    Revenge-trading after losses is how most accounts bleed; this nudges you to step away."""
+    pnl = pd.to_numeric(load().result, errors="coerce").dropna()
+    if pnl.empty:
+        return {"status": "ok", "consec_losses": 0, "net_recent": 0.0, "message": ""}
+    consec = 0
+    for v in reversed(list(pnl)):
+        if v < 0:
+            consec += 1
+        else:
+            break
+    net_recent = float(pnl.tail(5).sum())
+    if consec >= cooloff_losses:
+        msg = (f"COOL-OFF: {consec} losing paper trades in a row. The pros step away here instead of trying "
+               "to win it back the same day -- revenge trades fail about 90% of the time. Take a break, review "
+               "your journal, and only come back for an A+ setup that fits your rules.")
+        return {"status": "cooloff", "consec_losses": consec, "net_recent": net_recent, "message": msg}
+    return {"status": "ok", "consec_losses": consec, "net_recent": net_recent, "message": ""}
+
+
 def summary():
     j = load()
     pnl = pd.to_numeric(j.result, errors="coerce").dropna()

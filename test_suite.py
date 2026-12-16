@@ -240,6 +240,26 @@ class TestJournal(Base):
         journal.record([self.t], sent)
         self.assertEqual(len(journal.load()), 1)
 
+    def _log(self, results):
+        import pandas as _pd
+        rows = [{"date": "2026-12-10", "sent": "09:32", "symbol": "X", "side": "BUY", "entry": 1, "stop": 1,
+                 "target": 1, "qty": 1, "result": r} for r in results]
+        _pd.DataFrame(rows).to_csv(journal.PATH, index=False)
+
+    def test_discipline_cooloff_after_losses(self):
+        self._log([50, -10, -20, -15])            # 3 losses in a row at the end
+        d = journal.discipline(3)
+        self.assertEqual(d["status"], "cooloff")
+        self.assertEqual(d["consec_losses"], 3)
+
+    def test_discipline_ok_when_last_is_win(self):
+        self._log([-10, -20, 30])                 # streak broken by a win
+        self.assertEqual(journal.discipline(3)["status"], "ok")
+
+    def test_discipline_no_trades(self):
+        journal.PATH = Path(tempfile.mkdtemp()) / "none.csv"   # no file -> no scored trades
+        self.assertEqual(journal.discipline(3)["status"], "ok")
+
     def test_score_and_summary(self):
         journal.record([self.t], datetime(2026, 12, 10, 9, 32))
         data = {"X": bars(OP + [[1002, 1003, 1001, 1002], [1003, 1006, 1002, 1005], [1005, 1030, 1004, 1028]])}
