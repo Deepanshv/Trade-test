@@ -1,26 +1,10 @@
 {
   "date": "2026-12-16",
-  "time": "09:31",
+  "time": "14:51",
   "mode": "morning",
-  "generated": "16 Dec 2026, 09:31 IST",
-  "ideas": [
-    {
-      "symbol": "NESTLEIND",
-      "name": "Nestle India",
-      "side": "SELL",
-      "entry": 1279.5,
-      "stop": 1289.6,
-      "target": 1264.3,
-      "qty": 13,
-      "day_open": 1284.699951171875,
-      "prev_close": 1287.300048828125,
-      "verdict": "Close to break-even",
-      "odds_target": 30.0,
-      "odds_stop": 47.05,
-      "avg_r": 0.04265064117580964
-    }
-  ],
+  "generated": "16 Dec 2026, 14:51 IST",
+  "ideas": [],
   "watchlist": [],
-  "note": null,
-  "data_check": "DATA CHECK: 31 stock(s) removed: RELIANCE (out of date), HDFCBANK (out of date), ICICIBANK (out of date), INFY (out of date), TCS (out of date), SBIN (out of date), BHARTIARTL (out of date), ITC (out of date), LT (out of date), AXISBANK (out of date), KOTAKBANK (out of date), HINDUNILVR (out of date), MARUTI (out of date), SUNPHARMA (out of date), M&M (out of date), HCLTECH (out of date), NTPC (out of date), TITAN (out of date), ULTRACEMCO (out of date), POWERGRID (out of date), TATASTEEL (out of date), ADANIPORTS (out of date), COALINDIA (out of date), ONGC (out of date), JSWSTEEL (out of date), WIPRO (out of date), HINDALCO (out of date), TECHM (out of date), CIPLA (out of date), EICHERMOT (out of date), BEL (out of date)"
+  "note": "Today's scan ran at 2:51 PM, after the 10:15 AM cut-off, so the setups are stale. No trade today \u2014 and that's fine, not trading is a valid outcome. Tomorrow's scan runs at 9:31 AM.",
+  "data_check": null
 }
