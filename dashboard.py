@@ -68,6 +68,8 @@ padding:var(--s4);position:relative;overflow:hidden;transition:border-color .15s
 .dir.up{color:var(--green)}.dir.down{color:var(--red)}
 .tag{font-size:11px;color:var(--faint);margin-bottom:var(--s3)}
 .lead{font-size:13px;line-height:1.55;margin:0 0 var(--s1);color:#d2d2d8}
+.shortnote{margin:0 0 var(--s1);font-size:11.5px;color:var(--muted);line-height:1.5;
+border-left:2px solid var(--line2);padding-left:var(--s2)}
 .block{margin-top:var(--s3)}
 .blabel{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:var(--s1)}
 .rows{display:grid;grid-template-columns:1fr auto;gap:5px var(--s3);font-size:13.5px}
@@ -224,11 +226,13 @@ def _trade_card(entry, timing):
     if t.get("open_volume"):
         why += f" &middot; open vol {t['open_volume']:.1f}x"
     why += f" &middot; news {score}"
+    short = ('' if buy else '<div class="shortnote">Short = you sell first <b>without owning it</b> (intraday '
+             'only), then buy it back before 3:10 PM. You profit if the price falls.</div>')
     return (f'<div class="card {side}">'
             f'<div class="chead"><span class="side {side}">{side}</span>'
             f'<span class="sym">{_e(name)}</span><span class="tkr">{_e(t["symbol"])}</span>{dir_chip}</div>'
             f'<div class="tag">intraday &middot; MIS &middot; equity</div>'
-            f'<p class="lead">{lead}</p>'
+            f'<p class="lead">{lead}</p>{short}'
             f'{_block("Today", today_rows)}{_block("Timing", timing_rows)}'
             f'{_block("Prices", price_rows)}{_block("Money", money_rows)}{odds_html}{check}'
             f'<div class="why">{why}</div>{_headlines(entry.get("heads"))}</div>')
@@ -286,10 +290,16 @@ def render(payload):
     elif mode == "morning" and not payload.get("note"):
         parts.append('<div class="note">No stock passed the rules today. Not trading is the plan.</div>')
     if payload.get("watchlist"):
-        parts.append("<h2>Watchlist &mdash; next session</h2>")
-        parts.append('<p class="caption">Shortlist for tomorrow (not trades yet). '
-                     f'{UP} UP = expected to rise, {DOWN} DOWN = expected to fall. Full ideas with entry, stop '
-                     'and target arrive in the 9:30 AM mail.</p>')
+        if mode == "morning":
+            parts.append("<h2>Also watching today</h2>")
+            parts.append('<p class="caption">Other trending stocks to keep an eye on today. '
+                         f'{UP} UP = leaning up, {DOWN} DOWN = leaning down. These did NOT pass every trade '
+                         'filter, so watch and learn &mdash; they are not trade-grade ideas.</p>')
+        else:
+            parts.append("<h2>Watchlist &mdash; next session</h2>")
+            parts.append('<p class="caption">Shortlist for tomorrow (not trades yet). '
+                         f'{UP} UP = expected to rise, {DOWN} DOWN = expected to fall. Full ideas with entry, stop '
+                         'and target arrive in the 9:30 AM mail.</p>')
         parts.append(_watch_table(payload["watchlist"]))
     if payload.get("paper_record"):
         parts.append("<h2>Paper-trade record</h2>")
@@ -380,6 +390,9 @@ def _em_trade(entry, timing):
     lead = (f'<div style="color:#d2d2d8;font-size:13px;line-height:1.5;margin:11px 0 2px">'
             f'{"Buy" if buy else "Sell (short)"} if the price {"rises" if buy else "falls"} to '
             f'Rs {t["entry"]:,.2f}. Book profit at Rs {t["target"]:,.2f}, or cut the loss at Rs {t["stop"]:,.2f}.</div>')
+    short = ('' if buy else f'<div style="color:{_MUTED};font-size:11.5px;line-height:1.5;margin:4px 0 0;'
+             f'border-left:2px solid {_BORDER};padding-left:8px">Short = you sell first <b style="color:{_FG}">'
+             f'without owning it</b> (intraday only), then buy it back before 3:10 PM. You profit if it falls.</div>')
     today = []
     if t.get("day_open"):
         today.append(("Today's open", f"Rs {t['day_open']:,.2f}", None))
@@ -418,7 +431,7 @@ def _em_trade(entry, timing):
         news += (f'<div style="margin-top:6px;font-size:12px">&bull; '
                  + (f'<a href="{_e(link)}" style="color:{GREEN};text-decoration:none">{_e(title)}</a>'
                     if link else f'<span style="color:{_MUTED}">{_e(title)}</span>') + "</div>")
-    inner = (f'<div style="margin-bottom:2px">{head}</div>{lead}{today_block}'
+    inner = (f'<div style="margin-bottom:2px">{head}</div>{lead}{short}{today_block}'
              f'{_em_sub("Timing", timing_kv)}{_em_sub("Prices", _em_kv(prices))}{_em_sub("Money", money_kv)}'
              f'{odds_block}{check}'
              f'<div style="border-top:1px solid {_BORDER};margin-top:13px;padding-top:10px;'
@@ -510,9 +523,14 @@ def render_email(payload, body="", url=""):
         s.append(_em_panel(f'<div style="color:{_FG};font-size:15px">No stock passed the rules today. '
                            f'Not trading is the plan.</div>'))
     if payload.get("watchlist"):
-        s.append(_em_heading("Watchlist — next session"))
-        s.append(_em_caption("Shortlist for tomorrow (not trades yet). Full ideas with entry/stop/target come in "
-                             "the 9:30 AM mail."))
+        if mode == "morning":
+            s.append(_em_heading("Also watching today"))
+            s.append(_em_caption("Other trending stocks to watch today. They did not pass every trade filter, "
+                                 "so watch and learn — not trade-grade ideas."))
+        else:
+            s.append(_em_heading("Watchlist — next session"))
+            s.append(_em_caption("Shortlist for tomorrow (not trades yet). Full ideas with entry/stop/target "
+                                 "come in the 9:30 AM mail."))
         s.append(_em_watch(payload["watchlist"]))
     if payload.get("paper_record"):
         s.append(_em_heading("Paper-trade record"))

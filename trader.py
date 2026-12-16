@@ -260,7 +260,8 @@ def morning(wait):
     if (today - latest).days > 5:
         return send("No trades: daily data is old", f"Latest daily data is from {latest}.",
                     {"mode": "morning", "note": f"The daily data is old (latest {latest}). Skipping today to be safe."})
-    trades = select(rank(daily, today, rejected), intra, today, check_news)
+    ranked = rank(daily, today, rejected)
+    trades = select(ranked, intra, today, check_news)
     sent = now()
     of, data_line = order_time(sent), data_report(rejected)
     cards = []
@@ -284,7 +285,16 @@ def morning(wait):
         if skipped:
             data_line += "  Low-odds skipped: " + ", ".join(c["name"] for c in skipped) + "."
     kept = [(c["t"], c["score"], c["heads"]) for c in cards]
-    payload = {"mode": "morning", "data_check": data_line, "trades": cards,
+    shown = {c["t"]["symbol"] for c in cards}            # also-watching list, so there are always names to study
+    watch = []
+    for s, f in ranked:
+        if len(watch) >= 6:
+            break
+        if s in shown:
+            continue
+        wscore, wheads = news(config.UNIVERSE[s])
+        watch.append({"s": s, "f": f, "score": wscore, "heads": wheads, "name": config.UNIVERSE[s]})
+    payload = {"mode": "morning", "data_check": data_line, "trades": cards, "watchlist": watch,
                "order_from": ampm(of), "entry_until": ampm(ENTRY_UNTIL), "square_off": ampm(SQUARE_OFF)}
     send(f"{len(cards)} trade idea(s)", format_trades(kept, of) + "\n\n" + data_line, payload)
     journal.record([c["t"] for c in cards], sent)

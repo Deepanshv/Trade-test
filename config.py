@@ -5,7 +5,7 @@
 MAIL_TO_DEFAULT = ""
 CAPITAL = 50_000          # total money you trade with (Rs)
 RISK_PCT = 0.5            # max % of CAPITAL lost if one trade hits stop loss
-MAX_TRADES = 3
+MAX_TRADES = 5           # up to this many trade ideas on strong days (quality filters still apply)
 REWARD_RISK = 1.5         # target distance = 1.5 x stop distance
 SLOTS = 3                 # capital is split into this many parts, one per trade
 SLIPPAGE_PCT = 0.05       # assumed price slip on each side, % (estimate)
