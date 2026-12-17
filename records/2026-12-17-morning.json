@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-17",
+  "time": "09:31",
+  "mode": "morning",
+  "generated": "17 Dec 2026, 09:31 IST",
+  "ideas": [
+    {
+      "symbol": "COALINDIA",
+      "name": "Coal India",
+      "side": "SELL",
+      "entry": 381.65,
+      "stop": 384.55,
+      "target": 377.3,
+      "qty": 43,
+      "day_open": 382.0,
+      "prev_close": 382.20001220703125,
+      "verdict": "Close to break-even",
+      "odds_target": 23.875,
+      "odds_stop": 36.075,
+      "avg_r": 0.10696903962235066
+    }
+  ],
+  "watchlist": [
+    "SUNPHARMA",
+    "TATASTEEL",
+    "HINDUNILVR",
+    "HDFCBANK",
+    "MARUTI",
+    "EICHERMOT"
+  ],
+  "note": null,
+  "data_check": "DATA CHECK: 5 stock(s) removed: AXISBANK (out of date), BAJAJ-AUTO (out of date), CIPLA (out of date), GRASIM (out of date), NESTLEIND (out of date)  Low-odds skipped: ONGC."
+}
