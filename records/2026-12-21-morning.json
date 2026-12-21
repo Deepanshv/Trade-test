@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-21",
+  "time": "09:32",
+  "mode": "morning",
+  "generated": "21 Dec 2026, 09:32 IST",
+  "ideas": [
+    {
+      "symbol": "ONGC",
+      "name": "ONGC",
+      "side": "SELL",
+      "entry": 216.45,
+      "stop": 217.75,
+      "target": 214.5,
+      "qty": 77,
+      "day_open": 217.0,
+      "prev_close": 217.0,
+      "verdict": "Close to break-even",
+      "odds_target": 23.875,
+      "odds_stop": 42.5,
+      "avg_r": 0.026670244287561554
+    }
+  ],
+  "watchlist": [
+    "SUNPHARMA",
+    "CIPLA",
+    "TECHM",
+    "TATASTEEL",
+    "HDFCBANK",
+    "BAJAJ-AUTO"
+  ],
+  "note": null,
+  "data_check": "DATA CHECK: 0 stock(s) removed."
+}
