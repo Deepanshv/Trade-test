@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-24",
+  "time": "09:31",
+  "mode": "morning",
+  "generated": "24 Dec 2026, 09:31 IST",
+  "ideas": [
+    {
+      "symbol": "COALINDIA",
+      "name": "Coal India",
+      "side": "SELL",
+      "entry": 381.1,
+      "stop": 383.0,
+      "target": 378.25,
+      "qty": 43,
+      "day_open": 381.75,
+      "prev_close": 382.3999938964844,
+      "verdict": "Close to break-even",
+      "odds_target": 38.425,
+      "odds_stop": 51.15,
+      "avg_r": 0.09347630832590721
+    }
+  ],
+  "watchlist": [
+    "SUNPHARMA",
+    "CIPLA",
+    "RELIANCE",
+    "BEL",
+    "TITAN",
+    "LT"
+  ],
+  "note": null,
+  "data_check": "DATA CHECK: 2 stock(s) removed: BAJAJ-AUTO (out of date), GRASIM (out of date)  Low-odds skipped: NTPC."
+}
