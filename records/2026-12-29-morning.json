@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-29",
+  "time": "09:31",
+  "mode": "morning",
+  "generated": "29 Dec 2026, 09:31 IST",
+  "ideas": [
+    {
+      "symbol": "TATASTEEL",
+      "name": "Tata Steel",
+      "side": "SELL",
+      "entry": 157.55,
+      "stop": 158.85,
+      "target": 155.6,
+      "qty": 105,
+      "day_open": 158.58999633789062,
+      "prev_close": 158.55999755859375,
+      "verdict": "Close to break-even",
+      "odds_target": 31.8,
+      "odds_stop": 44.7,
+      "avg_r": 0.11018450324350605
+    },
+    {
+      "symbol": "NTPC",
+      "name": "NTPC",
+      "side": "SELL",
+      "entry": 315.4,
+      "stop": 317.0,
+      "target": 313.0,
+      "qty": 52,
+      "day_open": 316.54998779296875,
+      "prev_close": 319.0,
+      "verdict": "Close to break-even",
+      "odds_target": 36.65,
+      "odds_stop": 59.599999999999994,
+      "avg_r": -0.03480515052713483
+    }
+  ],
+  "watchlist": [
+    "RELIANCE",
+    "KOTAKBANK",
+    "ICICIBANK",
+    "LT",
+    "ONGC",
+    "POWERGRID"
+  ],
+  "note": null,
+  "data_check": "DATA CHECK: 12 stock(s) removed: BAJFINANCE (out of date), SUNPHARMA (out of date), TITAN (out of date), ULTRACEMCO (out of date), ASIANPAINT (out of date), ADANIPORTS (out of date), BAJAJ-AUTO (out of date), CIPLA (out of date), DRREDDY (out of date), EICHERMOT (out of date), GRASIM (out of date), NESTLEIND (out of date)"
+}
